@@ -6,6 +6,7 @@
 
 const MANIFEST = [
   { id: "idxc", title: "Indexer Clustering", short: "Indexer Clustering", version: "10.4", accent: "#7A8F2A", icon: "db" },
+  { id: "msc", title: "Multisite Clustering", short: "Multisite", version: "10.4", accent: "#3F7FB5", icon: "server" },
   { id: "shc", title: "Search Head Clustering", short: "SH Clustering", version: "10.4", accent: "#2A9D8F", icon: "server" },
   { id: "edge-processor", title: "Splunk Edge Processor", short: "Edge Processor", version: "10.x", accent: "#C2477F", icon: "bolt" },
   { id: "troubleshooting", title: "Troubleshooting Splunk Enterprise", short: "Troubleshooting", version: "10.2", accent: "#E08A2E", icon: "wrench" },

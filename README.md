@@ -14,6 +14,17 @@ On the hub, open **Splunk Edge Processor** to start the course or to practise it
 > Unofficial training material. Not affiliated with or endorsed by Splunk. Splunk is a trademark of its owner.
 > Content was checked against Splunk documentation in December 2026. Confirm against your version before touching production.
 
+## Guides
+
+| Guide | Folder |
+|---|---|
+| Edge Processor | [`edge-processor/`](edge-processor/) |
+| Search Head Clustering | [`search-head-clustering/`](search-head-clustering/) |
+| Indexer Clustering | [`indexer-clustering/`](indexer-clustering/) |
+| Multisite Clustering | [`multisite-clustering/`](multisite-clustering/) |
+
+Take the indexer clustering guide before the multisite one.
+
 ## Run it
 
 Serve the folder from its top level, then open http://localhost:8000 in a browser:

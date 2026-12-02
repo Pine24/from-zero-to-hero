@@ -7,7 +7,7 @@ Read this first. It assumes you have never seen the project. [README.md](README.
 A Splunk learning site made of plain HTML, CSS and JavaScript. There is no build step, no framework and nothing to install apart from something that can serve files.
 
 - **Study hub** (`index.html`, `app/`): the landing page. It lists learning guides and offers practice games for every subject: flashcards with spaced repetition, quizzes, matching games, ordering puzzles and incident drills.
-- **Learning guides**: long interactive courses for beginners. So far `edge-processor/` (21 modules) and `search-head-clustering/` (18 modules).
+- **Learning guides**: long interactive courses for beginners. So far `edge-processor/` (21 modules), `search-head-clustering/` (18), `indexer-clustering/` (19) and `multisite-clustering/` (17).
 
 Live site: https://pine24.github.io/from-zero-to-hero/ (GitHub Pages from `main`, root folder). A push can take about 10 minutes to appear.
 
@@ -31,7 +31,7 @@ Then open http://localhost:8000. On Windows, if cloning into a deeply nested fol
 | `app/guides.js` | The guide cards on the landing page |
 | `modules/<id>.js` | Practice content for one subject |
 | `edge-processor/assets/` | Course engine and styling **shared by both guides** |
-| `<guide>/modules/NN-name.js` | One page of a guide |
+| `<guide>/modules/*.js` | The pages of a guide: one file per page, or one file per section with several `module()` calls |
 | `<guide>/content/docs.js` | Links to official documentation |
 | `search-head-clustering/content/course.js` | Settings that let a second guide reuse the engine |
 
@@ -39,7 +39,7 @@ Then open http://localhost:8000. On Windows, if cloning into a deeply nested fol
 
 **Change a colour.** Hub: the variables in `app/styles.css` and `app/theme.css`. Guides: the end of `edge-processor/assets/styles.css`. Light and dark are separate: rules for light mode are scoped to `[data-theme="light"]`. Check both after any change. Both guides and the hub share one light/dark setting.
 
-**Avoid stale files in browsers.** Asset links end in `?v=number`. When you change a file, raise its number in every `index.html` that loads it. At the time of writing: `app/` files are at 4 in `index.html`; the shared guide `styles.css` is at 3 in both guide pages; other guide assets are at 2. Skipping this once produced a blank page.
+**Avoid stale files in browsers.** Asset links end in `?v=number`. When you change a file, raise its number in every `index.html` that loads it. At the time of writing: `app/` files are at 6 in `index.html`; the shared guide `styles.css` is at 3 in both guide pages; other guide assets are at 2. Skipping this once produced a blank page.
 
 **Add a guide.** Copy `search-head-clustering/`, edit `content/course.js` (give it a new storage key), replace the modules and doc links, add an entry to `app/guides.js`, then add a practice module `modules/<id>.js` and list the id in `MANIFEST`. `modules/shc.js` is a short, complete example.
 
@@ -47,7 +47,7 @@ Then open http://localhost:8000. On Windows, if cloning into a deeply nested fol
 
 ## Saved data
 
-Everything stays in the reader's browser (`localStorage`): `szh.progress.v1` (hub), `epa` (Edge Processor guide), `shca` (clustering guide), `szh.private.v1` (courses loaded from a file). Renaming a key loses people's progress.
+Everything stays in the reader's browser (`localStorage`): `szh.progress.v1` (hub), `epa` (Edge Processor guide), `shca` (search head clustering), `idxa` (indexer clustering), `msca` (multisite), `szh.private.v1` (courses loaded from a file). Renaming a key loses people's progress.
 
 ## Private material
 
@@ -56,10 +56,11 @@ Some subjects are deliberately not in the public repository. Their file names ar
 ## Open items
 
 - Review the technical content against your Splunk version. It was written from documentation in December 2026; the clustering guide uses Splunk Enterprise 10.4, and a few details (such as the deployer's app staging folder) were not taken from those pages.
-- The clustering guide is lighter than the Edge Processor guide: fewer modules, animations and cards. Its simulators have not been thoroughly tried by hand.
+- The three clustering guides are lighter than the Edge Processor guide: fewer animations and cards. Their simulators are teaching models and deserve a hands-on review.
+- The indexer and multisite guides were written from Splunk Enterprise 10.4 documentation. The site replication factor decoder spreads spare copies evenly, which a real cluster may not.
 - No licence file has been chosen.
 - Part of the hub styling follows another organisation's visual identity (see the comment in `app/styles.css`). Confirm that publishing it is allowed.
-- Possible next work: more guides.
+- Possible next work: more guides, for example SmartStore, upgrades or data onboarding.
 
 ## Checking a change
 
