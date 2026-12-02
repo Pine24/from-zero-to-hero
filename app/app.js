@@ -15,6 +15,7 @@ const MANIFEST = [
 
 /* ── Icons ─────────────────────────────────────────────────────────────── */
 const IC = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',
   home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
   review:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -249,6 +250,8 @@ function renderChrome(route = currentRoute) {
   const r0 = route ? route[0] : "";
   $("#nav").innerHTML = `
     <a href="#/" class="${!r0 ? "on" : ""}">${icon("home", 16)}<span class="lbl">Home</span></a>
+    <a href="#/guides" class="${r0 === "guides" ? "on" : ""}">${icon("book", 16)}<span class="lbl">Guides</span></a>
+    <a href="#/games" class="${r0 === "games" ? "on" : ""}">${icon("bolt", 16)}<span class="lbl">Games</span></a>
     <a href="#/review" class="${r0 === "review" ? "on" : ""}">${icon("review", 16)}<span class="lbl">Daily review</span>${due ? `<span class="pill-count">${due}</span>` : ""}</a>`;
   const st = streak(), li = levelInfo();
   $("#chipStreak").innerHTML = `${icon("flame", 15)} ${st}<span class="lbl">&nbsp;day${st === 1 ? "" : "s"}</span>`;
@@ -272,6 +275,8 @@ function route() {
   try {
     if (!a) return viewHome(app);
     if (a === "review") return viewCards(app, null, null, true);
+    if (a === "guides") return viewGuides(app);
+    if (a === "games") return viewGames(app);
     if (a === "m" && MODS[b]) {
       const m = MODS[b];
       if (!c) return viewModule(app, m);
@@ -301,7 +306,69 @@ function ringHTML(p, label, cls = "", color) { return `<div class="ring ${cls}" 
    VIEWS
    ========================================================================= */
 
-/* ── Home ──────────────────────────────────────────────────────────────── */
+/* ── Landing page ──────────────────────────────────────────────────────── */
+const GAMES = [
+  { k: "cards", ic: "cards", t: "Flashcards", d: "Spaced repetition that brings back what you forget" },
+  { k: "quiz", ic: "quiz", t: "Quiz", d: "Multiple choice, select-all and type-in questions" },
+  { k: "memory", ic: "grid", t: "Memory match", d: "Flip tiles to pair terms with meanings" },
+  { k: "speed", ic: "bolt", t: "Speed match", d: "Connect pairs against the clock" },
+  { k: "seq", ic: "list", t: "Sequences", d: "Put procedures and pipelines in order" },
+  { k: "drills", ic: "siren", t: "Incident drills", d: "Solve realistic tickets, one decision at a time" }
+];
+const sectionHead = (title, sub, extra = "") => `<div class="section-h"><div><h2>${title}</h2><span class="muted">${sub}</span></div>${extra}</div>`;
+
+function guideProgress(g) {
+  try { return Math.min((JSON.parse(localStorage.getItem(g.key)).done || []).filter(x => typeof x === "string").length, g.total); }
+  catch (e) { return 0; }
+}
+function guidesHTML() {
+  return `<div class="guides">${(window.SZH_GUIDES || []).map(g => {
+    const n = guideProgress(g);
+    return `<article class="card guide">
+      <div class="guide-art" aria-hidden="true"><i></i><i></i><i></i><b>${icon("bolt", 26)}</b></div>
+      <div class="guide-body">
+        <div class="row wrapflex" style="gap:6px">${g.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+        <h3>${esc(g.title)}</h3><p class="muted">${esc(g.text)}</p>
+        <div class="bar"><i style="width:${n / g.total * 100}%"></i></div><span class="muted small">${n} of ${g.total} modules complete</span>
+        <div class="row wrapflex" style="margin-top:6px"><a class="btn primary" href="${g.href}">${icon("book", 16)} ${n ? "Continue" : "Start learning"}</a>
+        ${MODS[g.subject] ? `<a class="btn" href="#/m/${g.subject}">${icon("cards", 16)} Practise</a>` : ""}</div>
+      </div></article>`;
+  }).join("")}
+  <div class="guide-next"><b>More guides on the way</b><span class="muted">New guides appear here as they are added.</span></div></div>`;
+}
+
+const gameCount = (m, k) => k === "cards" ? `${m.allCards.length} cards`
+  : k === "quiz" ? `${m.topics.reduce((n, t) => n + t.quizItems.length, 0)} questions`
+  : k === "seq" ? `${(m.sequences || []).length} puzzles`
+  : k === "drills" ? `${(m.drills || []).length} tickets`
+  : `${m.topics.reduce((n, t) => n + (t.pairs || []).length, 0)} pairs`;
+function arcadeHTML() {
+  return `<div class="subjects" role="group" aria-label="Choose a subject">${loadedModules().map(m => `<button data-subject="${m.id}" style="--c:${m.accent}">${icon(m.icon, 15)} ${esc(m.short)}</button>`).join("")}</div>
+  <div class="games" id="games"></div>`;
+}
+function bindArcade(root) {
+  const mods = loadedModules(); if (!mods.length) return;
+  const draw = id => {
+    const m = MODS[id] || mods[0];
+    $$("[data-subject]", root).forEach(b => { const on = b.dataset.subject === m.id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    $("#games", root).innerHTML = GAMES.map(g => `<a class="game" href="#/m/${m.id}/${g.k}" style="--c:${m.accent}">
+      <span class="game-ico">${icon(g.ic, 22)}</span><b>${g.t}</b><span>${g.d}</span><em>${gameCount(m, g.k)}</em></a>`).join("");
+  };
+  $$("[data-subject]", root).forEach(b => b.addEventListener("click", () => { S.settings.subject = b.dataset.subject; save(); draw(b.dataset.subject); }));
+  draw(S.settings.subject);
+}
+
+function subjectsHTML() {
+  return `<div class="modules">${loadedModules().map(m => {
+    const p = moduleMastery(m) * 100, dueN = dueCards(m.allCards).length;
+    return `<a class="card mod" href="#/m/${m.id}" style="--c:${m.accent}"><span class="stripe" style="background:${m.accent}"></span>
+      <div class="row between"><div class="mod-ico" style="background:${m.accent}22;color:${m.accent}">${icon(m.icon, 22)}</div><span class="tag accent" style="background:${m.accent}22;color:${m.accent}">${m.vlabel || "v" + m.version}</span></div>
+      <div><h3>${esc(m.title)}</h3><div class="muted small">${m.topics.length} topics · ${m.allCards.length} cards · ${(m.drills || []).length} drills</div></div>
+      <div><div class="row between small" style="margin-bottom:6px"><span class="muted">Mastery</span><b>${Math.round(p)}%</b></div><div class="bar accent"><i style="width:${p}%;background:${m.accent}"></i></div></div>
+      <div class="row">${dueN ? `<span class="tag primary">${dueN} due</span>` : `<span class="tag">Nothing due</span>`}</div></a>`;
+  }).join("")}</div>`;
+}
+
 function viewHome(app) {
   const li = levelInfo(), due = totalDue(), st = streak();
   const today = S.activity[dayKey()] || 0;
@@ -311,7 +378,6 @@ function viewHome(app) {
   const totalCards = mods.reduce((a, m) => a + m.allCards.length, 0);
   const mastered = mods.reduce((a, m) => a + m.allCards.filter(c => (S.cards[c.id] || {}).i >= 21).length, 0);
   const newLeft = Math.min(newLeftToday(), mods.reduce((a, m) => a + newCards(m.allCards).length, 0));
-
   // Heatmap: 18 weeks
   const weeks = 18, end = new Date(); const start = new Date(end); start.setDate(end.getDate() - end.getDay() - (weeks - 1) * 7);
   let heat = ""; const d = new Date(start); const tk = dayKey();
@@ -320,69 +386,89 @@ function viewHome(app) {
     const l = v === 0 ? "" : v < 10 ? "l1" : v < 30 ? "l2" : v < 60 ? "l3" : "l4";
     heat += `<i class="${l} ${k === tk ? "today" : ""}" title="${k}: ${v} answers"></i>`; d.setDate(d.getDate() + 1);
   }
-  // Weakest topics
-  const allTopics = mods.flatMap(m => m.topics.map(t => ({ m, t, p: topicMastery(t) })));
-  const weak = allTopics.sort((a, b) => a.p - b.p).slice(0, 4);
+  const weak = mods.flatMap(m => m.topics.map(t => ({ m, t, p: topicMastery(t) }))).sort((a, b) => a.p - b.p).slice(0, 4);
 
   app.innerHTML = `
-  <section class="hero">
-    <div class="card hero-main">
+  <section class="hero-x">
+    <div class="hero-copy">
       <span class="eyebrow">${greet}</span>
-      <h1>${due ? `${due} card${due === 1 ? "" : "s"} ready to review` : newLeft ? "Ready to learn something new?" : "You're all caught up"}</h1>
-      <p class="muted" style="margin:0;max-width:520px">${due ? "Short daily reviews beat long cramming sessions. Clear your queue to keep your streak going." : newLeft ? `You have ${newLeft} new card${newLeft === 1 ? "" : "s"} left for today. Pick a module below or start a mixed review.` : "Nothing is due. Try an incident drill or a match game to keep things fresh."}</p>
-      <div class="row wrapflex" style="margin-top:18px;position:relative;z-index:1">
-        <a class="btn lime lg" href="#/review">${icon("review", 18)} ${due ? "Start daily review" : "Learn new cards"}</a>
-        ${mods[0] ? `<a class="btn lg" href="#/m/${mods[0].id}/drills">${icon("siren", 18)} Incident drill</a>` : ""}
-      </div>
-      <div class="hero-stats">
-        <div class="stat"><b>${st}</b><span>Day streak</span></div>
-        <div class="stat"><b>${today}</b><span>Answers today</span></div>
-        <div class="stat"><b>${mastered}<small class="faint" style="font-size:.9rem;font-weight:600"> / ${totalCards}</small></b><span>Cards mastered</span></div>
+      <h1>From zero to <span>Splunk hero</span></h1>
+      <p>${due ? `${due} card${due === 1 ? " is" : "s are"} ready to review. Short daily reviews beat long cramming sessions.` : newLeft ? `Learn with a guide, then make it stick with games. ${newLeft} new card${newLeft === 1 ? "" : "s"} waiting today.` : "You're all caught up. Pick a guide or play a game."}</p>
+      <div class="row wrapflex">
+        <a class="btn lime lg" href="#/guides">${icon("book", 18)} Learning guides</a>
+        <a class="btn lg ghost-light" href="#/review">${icon("review", 18)} ${due ? "Start daily review" : "Learn new cards"}</a>
+        <a class="btn lg ghost-light" href="#/games">${icon("bolt", 18)} Play</a>
       </div>
     </div>
-    <div class="card lvl-card">
-      <div class="lvl-top">
-        <div class="lvl-badge">${li.L}</div>
-        <div><div class="muted" style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Level ${li.L}</div><h2>${li.title}</h2></div>
-      </div>
-      <div><div class="row between" style="font-size:.85rem;margin-bottom:6px"><span class="muted">${li.into} / ${li.need} XP</span><span class="muted">Next: ${TITLES[Math.min(li.L, TITLES.length - 1)]}</span></div><div class="bar"><i style="width:${li.pct}%"></i></div></div>
-      <div>
-        <div class="muted" style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Activity · last 18 weeks</div>
-        <div class="heat">${heat}</div>
-      </div>
+    <svg class="hero-flow" viewBox="0 0 360 220" aria-hidden="true">
+      <path d="M0 40C90 40 100 110 180 110M0 110H180M0 180C90 180 100 110 180 110"/><path d="M180 110C250 110 260 55 360 55M180 110C250 110 260 165 360 165"/>
+      <rect x="148" y="82" width="64" height="56" rx="14"/><text x="180" y="116">SPL</text>
+      ${calmMotion() ? "" : ["M0 40C90 40 100 110 180 110C250 110 260 55 360 55", "M0 110H180C250 110 260 165 360 165", "M0 180C90 180 100 110 180 110C250 110 260 55 360 55"].map((d, i) => `<circle r="5"><animateMotion dur="3.2s" begin="${i * .9}s" repeatCount="indefinite" path="${d}"/></circle>`).join("")}
+    </svg>
+    <div class="hero-nums">
+      <div><b>${st}</b><span>Day streak</span></div><div><b>${today}</b><span>Answers today</span></div>
+      <div><b>${mastered}<small> / ${totalCards}</small></b><span>Cards mastered</span></div>
+      <div><b>Lv ${li.L}</b><span>${li.title}</span></div>
     </div>
   </section>
 
-  <div class="section-h"><h2>Courses</h2><span class="muted" style="font-size:.88rem">${mods.length} available</span></div>
-  <div class="modules">
-    ${MANIFEST.filter(x => MODS[x.id]).map(x => {
-      const m = MODS[x.id];
-      if (!m) return `<div class="card mod locked"><span class="stripe" style="background:${x.accent}"></span>
-        <div class="row"><div class="mod-ico" style="background:${x.accent}22;color:${x.accent}">${icon(x.icon, 22)}</div><span class="tag">${icon("lock", 12)} Coming soon</span></div>
-        <div><h3>${esc(x.title)}</h3><div class="muted" style="font-size:.85rem">Version ${x.version}</div></div></div>`;
-      const p = moduleMastery(m) * 100, dueN = dueCards(m.allCards).length;
-      return `<a class="card mod" href="#/m/${m.id}"><span class="stripe" style="background:${m.accent}"></span>
-        <div class="row between"><div class="mod-ico" style="background:${m.accent}22;color:${m.accent}">${icon(m.icon, 22)}</div><span class="tag accent" style="background:${m.accent}22;color:${m.accent}">${m.vlabel || "v" + m.version}</span></div>
-        <div><h3>${esc(m.title)}</h3><div class="muted" style="font-size:.85rem">${m.topics.length} topics · ${m.allCards.length} cards · ${(m.drills || []).length} drills</div></div>
-        <div><div class="row between" style="font-size:.82rem;margin-bottom:6px"><span class="muted">Mastery</span><b>${Math.round(p)}%</b></div><div class="bar accent"><i style="width:${p}%;background:${m.accent}"></i></div></div>
-        <div class="row" style="font-size:.84rem">${dueN ? `<span class="tag primary">${dueN} due</span>` : `<span class="tag">Nothing due</span>`}</div>
-      </a>`;
-    }).join("")}
-  </div>
-
-  <div class="two" style="margin-top:26px">
+  ${sectionHead("Learning guides", "Start here when a topic is new to you")}
+  ${guidesHTML()}
+  ${sectionHead("Games and practice", "Pick a subject, then a game")}
+  ${arcadeHTML()}
+  ${sectionHead("Subjects", "Study notes, topics and mastery", `<span class="muted small">${mods.length} available</span>`)}
+  ${subjectsHTML()}
+  ${sectionHead("Your progress", "Level, activity and where to focus")}
+  <div class="two">
+    <div class="card lvl-card">
+      <div class="lvl-top"><div class="lvl-badge">${li.L}</div><div><div class="muted small">Level ${li.L}</div><h2>${li.title}</h2></div></div>
+      <div><div class="row between small" style="margin-bottom:6px"><span class="muted">${li.into} / ${li.need} XP</span><span class="muted">Next: ${TITLES[Math.min(li.L, TITLES.length - 1)]}</span></div><div class="bar"><i style="width:${li.pct}%"></i></div></div>
+      <div><div class="muted small" style="margin-bottom:8px">Activity · last 18 weeks</div><div class="heat">${heat}</div></div>
+    </div>
     <div class="card pad">
-      <div class="row between" style="margin-bottom:6px"><h2>Focus areas</h2><span class="muted" style="font-size:.82rem">Lowest mastery</span></div>
-      ${weak.map(({ m, t, p }) => `<div class="weak"><div style="flex:1;min-width:0"><b style="font-size:.93rem">${esc(t.title)}</b><div class="bar" style="margin-top:6px"><i style="width:${p * 100}%"></i></div></div>
+      <div class="row between" style="margin-bottom:6px"><h2>Focus areas</h2><span class="muted small">Lowest mastery</span></div>
+      ${weak.map(({ m, t, p }) => `<div class="weak"><div style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="bar" style="margin-top:6px"><i style="width:${p * 100}%"></i></div></div>
         <a class="btn sm" href="#/m/${m.id}/study/${t.id}">${icon("book", 14)} Study</a><a class="btn sm" href="#/m/${m.id}/cards/${t.id}">${icon("cards", 14)} Cards</a></div>`).join("") || `<p class="muted">Start learning to see your focus areas.</p>`}
     </div>
-    <div class="card pad">
-      <div class="row between" style="margin-bottom:12px"><h2>Badges</h2><span class="muted" style="font-size:.82rem">${Object.keys(S.badges).length} / ${BADGES.length}</span></div>
-      <div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.id] ? "got" : ""}"><div class="b-ico">${icon(b.icon, 16)}</div><div><b>${b.name}</b><span>${b.desc}</span></div></div>`).join("")}</div>
-    </div>
+  </div>
+  <div class="card pad" style="margin-top:16px">
+    <div class="row between" style="margin-bottom:12px"><h2>Badges</h2><span class="muted small">${Object.keys(S.badges).length} / ${BADGES.length}</span></div>
+    <div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.id] ? "got" : ""}"><div class="b-ico">${icon(b.icon, 16)}</div><div><b>${b.name}</b><span>${b.desc}</span></div></div>`).join("")}</div>
   </div>`;
+  bindArcade(app);
   view.onKey = e => { if (e.key === "r") go("#/review"); };
 }
+const calmMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function viewGuides(app) {
+  app.innerHTML = `${backLink("#/", "Home")}<h1>Learning guides</h1><p class="muted">In-depth, hands-on walkthroughs. Start here when a topic is new to you.</p>${guidesHTML()}`;
+}
+function viewGames(app) {
+  app.innerHTML = `${backLink("#/", "Home")}<h1>Games and practice</h1><p class="muted" style="margin-bottom:18px">Pick a subject, then a game.</p>${arcadeHTML()}`;
+  bindArcade(app);
+}
+
+/* ── Search (Ctrl+K) ───────────────────────────────────────────────────── */
+function openSearch() {
+  if ($(".modal-bg")) return;
+  const index = (window.SZH_GUIDES || []).map(g => ({ t: g.title, s: "Learning guide", x: g.text, h: g.href }));
+  for (const m of loadedModules()) for (const t of m.topics) index.push({ t: t.title, s: m.short, h: `#/m/${m.id}/study/${t.id}`,
+    x: [t.summary, ...t.notes.flatMap(n => [n.h, ...n.b.map(b => typeof b === "string" ? b : b.t)]), ...(t.cards || []).map(c => c.c || `${c.q} ${c.a}`)].join(" ") });
+  const bg = document.createElement("div"); bg.className = "modal-bg top-aligned";
+  bg.innerHTML = `<div class="card modal search" role="dialog" aria-label="Search"><input type="text" placeholder="Search guides and topics: btool, HEC, partition…" aria-label="Search"><div class="hits"></div></div>`;
+  document.body.appendChild(bg);
+  const inp = $("input", bg), hits = $(".hits", bg);
+  const draw = () => {
+    const v = inp.value.trim().toLowerCase();
+    const res = index.map(r => ({ r, n: !v ? 1 : r.t.toLowerCase().includes(v) ? 2 : r.x.toLowerCase().includes(v) ? 1 : 0 })).filter(o => o.n).sort((a, b) => b.n - a.n).slice(0, 12);
+    hits.innerHTML = res.map(({ r }) => `<a href="${r.h}"><b>${esc(r.t)}</b><small>${esc(r.s)}</small></a>`).join("") || `<p class="muted">Nothing found.</p>`;
+  };
+  inp.addEventListener("input", draw);
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { const first = $("a", hits); if (first) first.click(); } if (e.key === "Escape") bg.remove(); });
+  bg.addEventListener("click", e => { if (e.target === bg || e.target.closest("a")) bg.remove(); });
+  draw(); inp.focus();
+}
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); } });
 
 function courseCard(m) {
   if (!m.course) return "";
@@ -1076,6 +1162,8 @@ function openSettings() {
 function loadScript(src) { return new Promise(res => { const s = document.createElement("script"); s.src = src; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); }); }
 async function boot() {
   load(); applyTheme();
+  $("#btnSearch").innerHTML = `${icon("search", 15)}<span class="lbl">Search</span><kbd class="kbd">Ctrl K</kbd>`;
+  $("#btnSearch").addEventListener("click", openSearch);
   $("#btnSettings").innerHTML = icon("gear", 18);
   $("#btnSettings").addEventListener("click", openSettings);
   window.SZH_MODULES = window.SZH_MODULES || {};

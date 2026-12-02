@@ -28,6 +28,10 @@ Fonts load from Google Fonts; without a connection the page falls back to system
 
 In the repository: Settings, Pages, "Deploy from a branch", `main`, `/ (root)`.
 
+## Add a learning guide
+
+Put the guide in its own folder with an `index.html`, then add an entry to `app/guides.js`. It then appears on the landing page under "Learning guides". The landing page also offers every study module under "Games and practice".
+
 ## Study modules
 
 Each file in `modules/` is one course on the hub. It sets `window.SZH_MODULES["id"]` with topics (notes, cards, quiz, pairs), sequences and drills; `modules/edge-processor.js` is a complete example. The id must also be listed in `MANIFEST` in `app/app.js`. A listed module whose file is missing is simply not shown, so you can keep private modules on your own computer by adding them to `.gitignore`.

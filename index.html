@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Splunk · Zero to Hero</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='3' fill='%23014122'/><path d='M9 10l8 6-8 6' stroke='%2374E86D' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app/styles.css">
+<link rel="stylesheet" href="app/theme.css">
 </head>
 <body>
 <header class="top">
@@ -16,6 +18,7 @@
     </a>
     <nav class="nav" id="nav"></nav>
     <div class="spacer"></div>
+    <button class="search-btn" id="btnSearch" aria-label="Search"></button>
     <span class="chip streak" id="chipStreak" title="Daily streak"></span>
     <span class="chip lvl" id="chipLvl" title="Level & XP"></span>
     <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings"></button>
@@ -25,6 +28,7 @@
 <footer>Progress is saved in this browser (localStorage). Use Settings › Export to back it up or move it to another device.</footer>
 <div class="toasts" id="toasts"></div>
 <canvas id="confetti"></canvas>
+<script src="app/guides.js"></script>
 <script src="app/app.js"></script>
 </body>
 </html>
