@@ -7,9 +7,9 @@ There are two parts that work together:
 | Part | Where | What it does |
 |---|---|---|
 | Study hub | [`index.html`](index.html) | The start page. Lists your courses and trains them with flashcards (repeated at growing intervals), quizzes, matching games, ordering exercises and incident drills. |
-| Edge Processor Academy | [`edge-processor/`](edge-processor/) | The in-depth interactive course, for readers who have never used Edge Processor. |
+| Learning guides | one folder each, listed under [Guides](#guides) | In-depth interactive courses that explain a subject step by step, with simulators and links to the official documentation. |
 
-On the hub, open **Splunk Edge Processor** to start the course or to practise it. The course menu links back to the hub.
+On the hub, open **Guides** and pick one. **Start learning** opens the course and **Practise** opens its flashcards, quizzes and drills. Each course menu links back to the hub.
 
 > Unofficial training material. Not affiliated with or endorsed by Splunk. Splunk is a trademark of its owner.
 > Content was checked against Splunk documentation in December 2026. Confirm against your version before touching production.
@@ -49,7 +49,7 @@ Raise the `?v=` number on the `app/` links in `index.html`. Otherwise a browser 
 
 ## Courses that share one engine
 
-`edge-processor/assets/` holds the engine and styling used by both guides. `search-head-clustering/content/course.js` sets `window.COURSE` (storage key, name, learning paths, icons) for the second guide; copy that folder to start another one.
+`edge-processor/assets/` holds the engine and styling used by all four guides. In each of the three clustering guides, `content/course.js` sets `window.COURSE` (storage key, name, learning paths, icons). To start a new guide, copy one of those folders.
 
 ## Add a learning guide
 
@@ -61,7 +61,9 @@ Each file in `modules/` is one course on the hub. It sets `window.SZH_MODULES["i
 
 Hub progress is saved in the browser. Use Settings, then Export, to back it up. Progress from a copy of the app opened at another address does not carry over by itself.
 
-## Layout of the interactive course
+## Layout of a guide
+
+The example below is the Edge Processor guide. The clustering guides have no `assets/` folder of their own, add `content/course.js`, and may group several pages into one module file.
 
 ```
 edge-processor/
