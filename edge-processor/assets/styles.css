@@ -247,3 +247,5 @@ dialog input[type=search]{border:0;border-bottom:1px solid var(--line);border-ra
 @media (max-width:560px){.crumb{visibility:hidden}.top #trk{font-size:12px;padding:6px 8px}main{padding-top:24px}}
 @keyframes rise{from{transform:translateY(12px)}}section.on>*{animation-fill-mode:none}
 .station code,.line code,.eyebrow code{background:none;border:0;padding:0}
+aside a.hub{display:block;font-size:.85rem;padding:3px 0;color:inherit;opacity:.75;text-decoration:none}
+aside a.hub:hover{opacity:1;text-decoration:underline}

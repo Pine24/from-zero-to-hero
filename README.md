@@ -2,16 +2,21 @@
 
 Interactive, hands-on courses that run in the browser. No build step and no dependencies.
 
-| Course | Folder |
-|---|---|
-| Splunk Edge Processor Academy | [`edge-processor/`](edge-processor/) |
+There are two parts that work together:
+
+| Part | Where | What it does |
+|---|---|---|
+| Study hub | [`index.html`](index.html) | The start page. Lists your courses and trains them with flashcards (repeated at growing intervals), quizzes, matching games, ordering exercises and incident drills. |
+| Edge Processor Academy | [`edge-processor/`](edge-processor/) | The in-depth interactive course, for readers who have never used Edge Processor. |
+
+On the hub, open **Splunk Edge Processor** to start the course or to practise it. The course menu links back to the hub.
 
 > Unofficial training material. Not affiliated with or endorsed by Splunk. Splunk is a trademark of its owner.
 > Content was checked against Splunk documentation in December 2026. Confirm against your version before touching production.
 
 ## Run it
 
-Open `edge-processor/index.html` in a browser, or serve the folder:
+Serve the folder from its top level, then open http://localhost:8000 in a browser:
 
 ```
 python -m http.server 8000
@@ -23,7 +28,13 @@ Fonts load from Google Fonts; without a connection the page falls back to system
 
 In the repository: Settings, Pages, "Deploy from a branch", `main`, `/ (root)`.
 
-## Layout of a course
+## Study modules
+
+Each file in `modules/` is one course on the hub. It sets `window.SZH_MODULES["id"]` with topics (notes, cards, quiz, pairs), sequences and drills; `modules/edge-processor.js` is a complete example. The id must also be listed in `MANIFEST` in `app/app.js`. A listed module whose file is missing is simply not shown, so you can keep private modules on your own computer by adding them to `.gitignore`.
+
+Hub progress is saved in the browser. Use Settings, then Export, to back it up. Progress from a copy of the app opened at another address does not carry over by itself.
+
+## Layout of the interactive course
 
 ```
 edge-processor/

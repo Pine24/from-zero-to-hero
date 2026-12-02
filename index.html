@@ -1,21 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>From Zero to Hero</title>
-<style>
-:root{color-scheme:light dark}
-body{font:17px/1.6 Inter,system-ui,sans-serif;max-width:640px;margin:0 auto;padding:64px 20px}
-a.card{display:block;border:1px solid #8886;border-radius:16px;padding:24px;text-decoration:none;color:inherit}
-a.card:hover{border-color:#e0246f}
-small{opacity:.7}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splunk · Zero to Hero</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='3' fill='%23014122'/><path d='M9 10l8 6-8 6' stroke='%2374E86D' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="app/styles.css">
 </head>
 <body>
-<h1>From Zero to Hero</h1>
-<p>Hands-on courses that run in your browser.</p>
-<a class="card" href="edge-processor/"><b>Splunk Edge Processor Academy</b><br>From the basics to deploying, operating and removing it.</a>
-<p><small>Unofficial training material. Not affiliated with or endorsed by Splunk.</small></p>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#/">
+      <span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6l7 6-7 6"/><path d="M14 18h4"/></svg></span>
+      <span>Splunk · Zero to Hero<small>Study companion</small></span>
+    </a>
+    <nav class="nav" id="nav"></nav>
+    <div class="spacer"></div>
+    <span class="chip streak" id="chipStreak" title="Daily streak"></span>
+    <span class="chip lvl" id="chipLvl" title="Level & XP"></span>
+    <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings"></button>
+  </div>
+</header>
+<main><div class="wrap" id="app"></div></main>
+<footer>Progress is saved in this browser (localStorage). Use Settings › Export to back it up or move it to another device.</footer>
+<div class="toasts" id="toasts"></div>
+<canvas id="confetti"></canvas>
+<script src="app/app.js"></script>
 </body>
 </html>
