@@ -1,0 +1,15 @@
+module('what', {
+  "group": "Understand"
+}, add => {
+add('what','What is Edge Processor?',`<h1>What is Edge Processor, and why would I care?</h1>
+<p class="lead">Never touched it? Start here. No Splunk experience is assumed.</p>
+<h2>Splunk in three lines</h2><div class="grid"><div class="card"><div class="num">1</div><b>Machines write logs</b><p>Servers, firewalls and applications record what happens, one line (event) at a time.</p></div><div class="card"><div class="num">2</div><b>Splunk collects them</b><p>The events are sent to Splunk and stored in indexes.</p></div><div class="card"><div class="num">3</div><b>People search them</b><p>To find errors, spot attacks and build dashboards and alerts.</p></div></div>
+<h2>The problem</h2><p>Not every line is worth keeping. Debug chatter and health checks add cost and clutter. Some lines contain secrets such as card numbers that should never be stored. Some belong somewhere else entirely.</p>
+<h2>The answer</h2><p><b>Splunk Edge Processor</b> is a checkpoint you place on your own servers, close to the data. Rules called <b>pipelines</b> decide what happens to each event before it moves on.</p>
+<div class="card"><div class="row" id="jobs"></div><div class="ba"><div><h3>Goes in</h3><div id="jin"></div></div><div class="arrow">→</div><div><h3>Comes out</h3><div id="jout"></div></div></div><div class="callout" id="jwhy" aria-live="polite"></div></div>
+<h2>Do I need it?</h2><div class="grid"><div class="card"><b class="ok">Good fit</b><ul><li>You pay for or struggle with noisy data</li><li>Sensitive values must be masked before storage</li><li>One stream must go to several places</li><li>You want to manage the rules centrally</li></ul></div><div class="card"><b class="warn">Think first</b><ul><li>You have no Linux host to run it on</li><li>Your data is small and already clean</li><li>Nobody will own and monitor it</li></ul></div></div>`);
+const JOBS=[['Filter',['INFO user logged in','DEBUG cache refreshed','INFO health check OK'],['INFO user logged in'],'Noise is removed, so it is never stored.'],['Mask',['payment card=4111111111111111'],['payment card=&lt;redacted&gt;'],'The secret never reaches the index.'],['Route',['ERROR database down','INFO page viewed'],['ERROR database down <span class="tag warn">to: errors</span>','INFO page viewed <span class="tag blue">to: web</span>'],'Each event lands where the right team looks.'],['Copy',['INFO order placed'],['INFO order placed <span class="tag blue">to: Splunk</span>','INFO order placed <span class="tag ok">to: S3 archive</span>'],'You keep a cheap copy and still search it in Splunk.']];
+const w=sec('what');$('#jobs',w).innerHTML=JOBS.map((j,i)=>`<button data-j="${i}">${j[0]}</button>`).join('');
+const job=i=>{const [,a,b,why]=JOBS[i];$('#jin',w).innerHTML=a.map(x=>`<div class="ev">${x}</div>`).join('');$('#jout',w).innerHTML=b.map(x=>`<div class="ev">${x}</div>`).join('');$('#jwhy',w).textContent=why;$$('[data-j]',w).forEach(x=>x.classList.toggle('sel',+x.dataset.j===i))};
+$('#jobs',w).onclick=e=>{const b=e.target.closest('[data-j]');if(b)job(+b.dataset.j)};job(0);
+});

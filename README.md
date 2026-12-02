@@ -1,0 +1,67 @@
+# From Zero to Hero
+
+Interactive, hands-on courses that run in the browser. No build step and no dependencies.
+
+| Course | Folder |
+|---|---|
+| Splunk Edge Processor Academy | [`edge-processor/`](edge-processor/) |
+
+> Unofficial training material. Not affiliated with or endorsed by Splunk. Splunk is a trademark of its owner.
+> Content was checked against Splunk documentation in December 2026. Confirm against your version before touching production.
+
+## Run it
+
+Open `edge-processor/index.html` in a browser, or serve the folder:
+
+```
+python -m http.server 8000
+```
+
+Fonts load from Google Fonts; without a connection the page falls back to system fonts.
+
+## Publish with GitHub Pages
+
+In the repository: Settings, Pages, "Deploy from a branch", `main`, `/ (root)`.
+
+## Layout of a course
+
+```
+edge-processor/
+  index.html          page skeleton; lists the module files in course order
+  modules/NN-id.js    one file per module: text, interactions, quiz data
+  content/docs.js     official documentation links
+  assets/engine.js    navigation, progress, shared helpers
+  assets/shell.js     top bar, search, phone menu, icons
+  assets/styles.css   all styling
+```
+
+## Edit a module
+
+Each module file looks like this:
+
+```js
+module('id', {
+  group: 'Deploy',
+  docs: ['inst'],                       // keys from content/docs.js
+  plain: 'Plain-language explanation',  // optional, shown under the heading
+  words: 'Terms the reader will meet',
+  learned: ['Takeaway one', 'Takeaway two']
+}, add => {
+  const el = add('id', 'Menu title', `<h1>Heading</h1><p class="lead">Intro</p>`);
+  // wire up interactions here
+});
+```
+
+## Add a module
+
+1. Create `modules/NN-yourid.js` using the shape above.
+2. Add a `<script>` tag for it in `index.html`, where it should appear in the menu.
+3. Optional: add an icon under the same id in `assets/shell.js`, and add the id to a learning path (`PATHS` in `assets/engine.js`).
+
+## Known limits
+
+- Progress is saved in each reader's own browser only.
+- The simulators teach behavior; they do not run real SPL2.
+- `assets/styles.css` has three sections applied in order. Later rules override earlier ones, so change looks in section 3.
+- The home page counts of missions, paths and platforms are written by hand in `assets/shell.js`.
+- Enterprise steps draw on several 10.x documentation versions, and some shared modules rely on Cloud documentation. Review them against your version.
