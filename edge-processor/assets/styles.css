@@ -257,3 +257,10 @@ aside a.hub:hover{opacity:1;text-decoration:underline}
 :root[data-theme=light]{--bg:#f7f8f6;--card:#fff;--soft:#f0f2ed;--ink:#10261a;--mute:#566056;--line:#e6e8e2;--line2:#d3d7cc;--acc:#0b6b3a;--acc2:#1f9d4c;--acc-soft:#e5f6e4;--on-acc:#fff;--grad:linear-gradient(110deg,#014122,#1f9d4c)}
 aside a.hub{font-weight:600}
 button.primary,button.primary:hover:not(:disabled){color:var(--on-acc)}
+
+/* Light mode contrast, matching app/theme.css. */
+:root[data-theme=light]{--bg:#e6ebe3;--card:#fff;--soft:#eef2ea;--ink:#0b1c12;--mute:#37453b;--line:#b4bfac;--line2:#87957f;--acc:#085a30;--acc-soft:#d3efd0;--ok:#06603f;--warn:#7d4800;--bad:#a81f2d;--blue:#1d4fbf;--shadow:0 1px 2px rgb(10 40 25/.12),0 8px 22px -10px rgb(10 40 25/.28)}
+[data-theme=light] aside,[data-theme=light] .top{background:#fff;border-color:var(--line)}
+[data-theme=light] .card{border:1px solid var(--line);box-shadow:var(--shadow)}
+[data-theme=light] main h2{border-bottom:2px solid var(--line);padding-bottom:8px}
+[data-theme=light] .card h2{border-bottom:0;padding-bottom:0}

@@ -104,3 +104,15 @@ h1{font-size:2.2rem}
   .top .nav{order:5;width:100%;justify-content:space-around;margin:0}
   .search-btn{margin-right:4px}
 }
+
+/* Light mode contrast: a tinted page, white panels, visible edges and darker secondary text. */
+:root[data-theme="light"]{--bg:#e6ebe3;--bg2:#fff;--surface:#fff;--surface2:#f1f4ee;--surface3:#dde4d8;--border:#b4bfac;--border2:#87957f;
+  --text:#0b1c12;--muted:#37453b;--faint:#536055;--peax-rosy:#5d563f;--primary-soft:rgba(1,65,34,.12);--lime-soft:rgba(63,176,60,.22);
+  --shadow:0 1px 2px rgb(10 40 25/.12),0 8px 22px -10px rgb(10 40 25/.28);--lift:0 3px 8px rgb(10 40 25/.14),0 24px 46px -18px rgb(10 40 25/.42)}
+[data-theme="light"] .top{background:rgb(255 255 255/.94);border-bottom-color:var(--border);box-shadow:0 1px 6px rgb(10 40 25/.08)}
+[data-theme="light"] .card,[data-theme="light"] .game,[data-theme="light"] .mode{border:1px solid var(--border)}
+[data-theme="light"] .hero-x{border:0}
+[data-theme="light"] .section-h{border-bottom:2px solid var(--border);padding-bottom:10px}
+[data-theme="light"] .game-ico{background:color-mix(in srgb,var(--c) 22%,#fff);color:color-mix(in srgb,var(--c) 65%,#000)}
+[data-theme="light"] .tag{border:1px solid var(--border)}
+[data-theme="light"] .guide-next{border-color:var(--border2)}
