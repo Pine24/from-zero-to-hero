@@ -1187,8 +1187,11 @@ document.addEventListener("click", e => { if (e.target.closest("[data-import]"))
 function loadScript(src) { return new Promise(res => { const s = document.createElement("script"); s.src = src; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); }); }
 async function boot() {
   load(); applyTheme();
-  $("#btnSearch").innerHTML = `${icon("search", 15)}<span class="lbl">Search</span><kbd class="kbd">Ctrl K</kbd>`;
-  $("#btnSearch").addEventListener("click", openSearch);
+  const search = $("#btnSearch"); // absent if the browser still holds an older index.html
+  if (search) {
+    search.innerHTML = `${icon("search", 15)}<span class="lbl">Search</span><kbd class="kbd">Ctrl K</kbd>`;
+    search.addEventListener("click", openSearch);
+  }
   $("#btnSettings").innerHTML = icon("gear", 18);
   $("#btnSettings").addEventListener("click", openSettings);
   window.SZH_MODULES = window.SZH_MODULES || {};
