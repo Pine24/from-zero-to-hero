@@ -7,5 +7,8 @@ window.SZH_GUIDES = [
     tags: ["No experience needed", "Cloud + Enterprise", "Interactive"], key: "epa", total: 21 },
   { id: "shc", title: "Search Head Clustering Academy", href: "search-head-clustering/index.html", subject: "shc",
     text: "Search head clusters from zero: captain elections, majority, replication, the deployer, operations and recovery.",
-    tags: ["No experience needed", "Enterprise", "Interactive"], key: "shca", total: 18 }
+    tags: ["No experience needed", "Enterprise", "Interactive"], key: "shca", total: 18 },
+  { id: "idxc", title: "Indexer Clustering Academy", href: "indexer-clustering/index.html", subject: "idxc",
+    text: "Indexer clusters from zero: replication and search factors, buckets, failure repair, deployment, forwarders and maintenance.",
+    tags: ["No experience needed", "Enterprise", "Interactive"], key: "idxa", total: 19 }
 ];
