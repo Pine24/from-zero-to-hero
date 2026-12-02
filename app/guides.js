@@ -4,5 +4,8 @@
 window.SZH_GUIDES = [
   { id: "edge-processor", title: "Edge Processor Academy", href: "edge-processor/index.html", subject: "edge-processor",
     text: "Splunk Edge Processor from zero: animated data flows, simulators, setup, install, troubleshooting and removal.",
-    tags: ["No experience needed", "Cloud + Enterprise", "Interactive"], key: "epa", total: 21 }
+    tags: ["No experience needed", "Cloud + Enterprise", "Interactive"], key: "epa", total: 21 },
+  { id: "shc", title: "Search Head Clustering Academy", href: "search-head-clustering/index.html", subject: "shc",
+    text: "Search head clusters from zero: captain elections, majority, replication, the deployer, operations and recovery.",
+    tags: ["No experience needed", "Enterprise", "Interactive"], key: "shca", total: 18 }
 ];

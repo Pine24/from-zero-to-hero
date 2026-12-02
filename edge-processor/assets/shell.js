@@ -8,7 +8,8 @@ requirements:'M5 4h14v16H5zM8 9l2 2 4-4M8 16h8',setup:'M12 9a3 3 0 1 0 0 6 3 3 0
 rules:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v1h6v-1a6 6 0 0 0-3-11z',trouble:'M14 6a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-3 3-3-3z',uninstall:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',cheat:'M6 3h9l4 4v14H6zM9 12h7M9 16h7',glossary:'M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 19V5',quiz:'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a4 4 0 0 0 4 4M16 6h4a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4'};
 const secs=$$('main>section'),ids=secs.map(s=>s.dataset.id),mods=ids.filter(i=>i!=='home'),app=$('.app');
 
-$('.brand').innerHTML=`<i class="logo">${svg(I.bolt)}</i><div>Edge Processor<span>Academy</span></div>`;
+Object.assign(I,COURSE.icons||{});
+$('.brand').innerHTML=`<i class="logo">${svg(I.bolt)}</i><div>${COURSE.brand||'Edge Processor'}<span>Academy</span></div>`;
 
 /* top bar; existing buttons are moved so their handlers stay */
 const top=document.createElement('header');top.className='top';
@@ -28,8 +29,8 @@ secs.forEach(s=>{if(s.dataset.id==='home')return;const n=mods.indexOf(s.dataset.
 /* home */
 const home=secs[ids.indexOf('home')],hero=$('.hero',home);
 hero.insertAdjacentHTML('afterbegin',`<div class="eyebrow"><span>Interactive course</span>No experience needed</div>`);
-hero.insertAdjacentHTML('afterend',`<div class="facts">${[[mods.length,'modules'],[4,'hands-on missions'],[3,'learning paths'],['2','platforms: Cloud and Enterprise']].map(([a,b])=>`<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>`);
-const PI=['what','install','trouble'];
+hero.insertAdjacentHTML('afterend',`<div class="facts">${[[mods.length,'modules'],...(COURSE.facts||[[4,'hands-on missions'],[3,'learning paths'],['2','platforms: Cloud and Enterprise']])].map(([a,b])=>`<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>`);
+const PI=COURSE.pathIcons||['what','install','trouble'];
 function decorate(){
  $$('#paths .tile').forEach((a,i)=>{if(!$('.chip',a))a.insertAdjacentHTML('afterbegin',`<div class="chip">${svg(I[PI[i]])}</div>`)});
  $$('#tiles .tile').forEach(a=>{if(!$('.chip',a))a.insertAdjacentHTML('afterbegin',`<div class="chip">${svg(I[a.hash.slice(1)]||I.bolt,18)}</div>`)})}
@@ -43,7 +44,7 @@ addEventListener('hashchange',sync);addEventListener('scroll',scroll,{passive:tr
 
 /* quick search */
 const dlg=document.createElement('dialog');dlg.setAttribute('aria-label','Search the course');
-dlg.innerHTML='<input type="search" placeholder="Search: HEC, uninstall, partition…" aria-label="Search"><div id="hits"></div>';
+dlg.innerHTML=`<input type="search" placeholder="${COURSE.search||'Search: HEC, uninstall, partition…'}" aria-label="Search"><div id="hits"></div>`;
 document.body.append(dlg);const q=$('input',dlg),hits=$('#hits',dlg);let cur=0;
 const text=secs.map(s=>s.textContent.toLowerCase());
 function find(){const v=q.value.trim().toLowerCase();

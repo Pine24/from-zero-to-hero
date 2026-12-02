@@ -16,7 +16,10 @@ const box=(x,y,w,t,s='')=>`<g class="node" style="cursor:default"><rect x="${x}"
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const flow=(d,color,delay=0)=>`<path class="wire" d="${d}"/>`+(calm?'':`<circle r="6" fill="var(--${color})" opacity="0"><animateMotion dur="2.4s" begin="${delay}s" repeatCount="indefinite" path="${d}"/><set attributeName="opacity" to="1" begin="${delay}s"/></circle>`);
 
-const store={get(){try{return JSON.parse(localStorage.getItem('epa'))||{}}catch{return{}}},set(v){try{localStorage.setItem('epa',JSON.stringify(v))}catch{}}};
+/* A course may set window.COURSE (key, paths, brand, facts, ...) before loading this file; Edge Processor uses the defaults. */
+const COURSE=window.COURSE||{};
+const KEY=COURSE.key||'epa';
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}};
 let S=Object.assign({done:[],goals:[],track:'cloud'},store.get()),cur=0;
 S.done=S.done.filter(x=>typeof x==='string');
 
@@ -29,7 +32,7 @@ function module(id,meta,build){
 }
 
 let secs=[],ids=[],MODS=[];
-const PATHS=[['New to Edge Processor','Zero knowledge needed. Start here.',['what','journey','flow','arch','anatomy','partitions','routing','showcase','lab','quiz']],['I have to deploy it','Control plane to first data.',['control','requirements','setup','install','sources','apply']],['I run it in production','Gotchas, tickets and safe removal.',['rules','trouble','uninstall','cheat','quiz']]];
+const PATHS=COURSE.paths||[['New to Edge Processor','Zero knowledge needed. Start here.',['what','journey','flow','arch','anatomy','partitions','routing','showcase','lab','quiz']],['I have to deploy it','Control plane to first data.',['control','requirements','setup','install','sources','apply']],['I run it in production','Gotchas, tickets and safe removal.',['rules','trouble','uninstall','cheat','quiz']]];
 const title=id=>secs[ids.indexOf(id)].dataset.title;
 function tiles(){const q=$('#find').value.toLowerCase();
  $('#tiles').innerHTML=MODS.filter(id=>secs[ids.indexOf(id)].textContent.toLowerCase().includes(q)).map(id=>`<a class="card tile" href="#${id}"><small>${secs[ids.indexOf(id)].dataset.group}</small><br><b>${title(id)}</b> ${S.done.includes(id)?'<span class="ok">✓</span>':''}</a>`).join('')||'<p>No module matches.</p>';

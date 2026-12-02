@@ -1,0 +1,13 @@
+module('requirements', {
+  group: 'Build', docs: ['req', 'rf'],
+  plain: 'Check the servers before you start. Mismatched versions, closed ports and small disks cause most trouble.',
+  words: 'A <b>port</b> is a numbered door on a server. <b>KV store</b> is the small database inside Splunk that apps use.',
+  learned: ['Same operating system and same Splunk version down to the maintenance level', 'Identical hardware is recommended', 'The cluster stops running searches if any member runs out of disk']
+}, add => {
+const el = add('requirements', 'Requirements and sizing', `<h1>Before you build</h1><div class="grid"><div class="card"><b>Members</b><ul><li>At least 3 for high availability, at most 50</li><li>Each on its own machine or VM</li><li>Same OS and version, also for the deployer</li><li>Same Splunk version, down to maintenance level</li><li>High-speed network between all of them</li><li>New, clean instances: joining overwrites existing apps and settings</li></ul></div>
+<div class="card"><b>Deployer</b><ul><li>Not a member</li><li>Same version down to the minor level</li><li>May share a server with a deployment server or indexer cluster manager node in some cases</li><li>One per cluster unless the clusters are identical</li></ul></div></div>
+<h2>Ports on each member</h2>${table(['Port', 'Who must reach it', 'Used for'], [['8089', 'Other members', 'Management'], ['8000', 'Browsers', 'Splunk Web'], ['8191', 'Other members', 'KV store'], ['you choose', 'Other members', 'Artifact replication. Do not reuse the management or receiving ports.']])}<small>Defaults shown. Newer versions also have storage sidecar ports: check the requirements page.</small>
+<h2>Disk estimate</h2><div class="card"><label>Total dispatch size today across your search heads (GB) <output id="o1"></output><input type="range" id="s" min="10" max="500" step="10" value="100"></label><label>Replication factor <output id="o2"></output><input type="range" id="f" min="2" max="5" value="3"></label><label>Members <output id="o3"></output><input type="range" id="m" min="3" max="12" value="3"></label><div class="big" id="res"></div><small>A rough starting point: total × factor ÷ members. Leave plenty of extra room for growth, uneven spread and failed members.</small></div>`);
+const calc = () => { const s = +$('#s', el).value, f = +$('#f', el).value, m = +$('#m', el).value; $('#o1', el).value = s; $('#o2', el).value = f; $('#o3', el).value = m; $('#res', el).textContent = m < f ? 'You need at least as many members as the replication factor' : `about ${Math.ceil(s * f / m)} GB of dispatch per member`; };
+el.addEventListener('input', calc); calc();
+});

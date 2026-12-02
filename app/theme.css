@@ -51,8 +51,8 @@ h1{font-size:2.2rem}
 .hero-nums span{font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:#a9c8b6;font-weight:600}
 
 /* guides */
-.guides{display:grid;grid-template-columns:2fr 1fr;gap:18px}
-.guide{display:grid;grid-template-columns:190px 1fr;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.guides{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:18px}
+.guide{display:grid;grid-template-columns:130px 1fr;overflow:hidden;transition:transform .2s,box-shadow .2s}
 .guide:hover{transform:translateY(-3px);box-shadow:var(--lift)}
 .guide-art{position:relative;background:linear-gradient(150deg,#014122,#0b5a33);display:grid;place-items:center;min-height:200px;overflow:hidden}
 .guide-art b{width:62px;height:62px;border-radius:18px;background:var(--lime);color:#014122;display:grid;place-items:center;z-index:1}

@@ -36,6 +36,10 @@ Courses you do not want to publish can be used on the live site anyway. On the s
 
 Raise the `?v=` number on the `app/` links in `index.html`. Otherwise a browser may combine an old copy of one file with a new copy of another.
 
+## Courses that share one engine
+
+`edge-processor/assets/` holds the engine and styling used by both guides. `search-head-clustering/content/course.js` sets `window.COURSE` (storage key, name, learning paths, icons) for the second guide; copy that folder to start another one.
+
 ## Add a learning guide
 
 Put the guide in its own folder with an `index.html`, then add an entry to `app/guides.js`. It then appears on the landing page under "Learning guides". The landing page also offers every study module under "Games and practice".
