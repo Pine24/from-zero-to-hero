@@ -28,6 +28,10 @@ Fonts load from Google Fonts; without a connection the page falls back to system
 
 In the repository: Settings, Pages, "Deploy from a branch", `main`, `/ (root)`.
 
+## Private courses
+
+Courses you do not want to publish can be used on the live site anyway. On the start page, under "Subjects", choose **Load courses** and pick a JSON file shaped as `{ "course-id": { ...module } }`, using ids from `MANIFEST`. The file is read by your browser and kept in its storage; nothing is uploaded. Repeat this in each browser you use. Clearing site data removes them.
+
 ## Add a learning guide
 
 Put the guide in its own folder with an `index.html`, then add an entry to `app/guides.js`. It then appears on the landing page under "Learning guides". The landing page also offers every study module under "Games and practice".

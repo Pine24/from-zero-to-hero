@@ -418,6 +418,7 @@ function viewHome(app) {
   ${arcadeHTML()}
   ${sectionHead("Subjects", "Study notes, topics and mastery", `<span class="muted small">${mods.length} available</span>`)}
   ${subjectsHTML()}
+  ${mods.length < MANIFEST.length ? `<div class="card pad row between wrapflex" style="margin-top:16px"><div><b>Have your own course file?</b><div class="muted small">It is loaded into this browser only and is never uploaded.</div></div><button class="btn" data-import>Load courses</button></div>` : ""}
   ${sectionHead("Your progress", "Level, activity and where to focus")}
   <div class="two">
     <div class="card lvl-card">
@@ -1158,6 +1159,30 @@ function openSettings() {
   });
 }
 
+/* ── Private courses ───────────────────────────────────────────────────── */
+/* Courses that are not published can be loaded from a JSON file. They stay in this browser's storage only. */
+const PRIVATE_KEY = "szh.private.v1";
+function loadPrivate() {
+  try { for (const [id, m] of Object.entries(JSON.parse(localStorage.getItem(PRIVATE_KEY)) || {})) if (!window.SZH_MODULES[id]) window.SZH_MODULES[id] = m; }
+  catch (e) { console.warn("Private courses could not be read", e); }
+}
+function importCourses() {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+  inp.addEventListener("change", async () => {
+    const f = inp.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const known = MANIFEST.map(x => x.id);
+      const ok = Object.entries(data).filter(([id, m]) => known.includes(id) && m && m.id === id && Array.isArray(m.topics));
+      if (!ok.length) throw new Error("no courses");
+      localStorage.setItem(PRIVATE_KEY, JSON.stringify(Object.fromEntries(ok)));
+      location.reload();
+    } catch (e) { toast(e.name === "QuotaExceededError" ? "Not enough browser storage for these courses" : "That file doesn't contain courses"); }
+  });
+  inp.click();
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-import]")) importCourses(); });
+
 /* ── Boot ──────────────────────────────────────────────────────────────── */
 function loadScript(src) { return new Promise(res => { const s = document.createElement("script"); s.src = src; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); }); }
 async function boot() {
@@ -1167,6 +1192,7 @@ async function boot() {
   $("#btnSettings").innerHTML = icon("gear", 18);
   $("#btnSettings").addEventListener("click", openSettings);
   window.SZH_MODULES = window.SZH_MODULES || {};
+  loadPrivate();
   await Promise.all(MANIFEST.map(x => window.SZH_MODULES[x.id] ? true : loadScript(`modules/${x.id}.js`)));
   for (const x of MANIFEST) if (window.SZH_MODULES[x.id]) prepareModule(window.SZH_MODULES[x.id]);
   checkBadges();
