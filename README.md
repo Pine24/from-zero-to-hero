@@ -22,6 +22,7 @@ On the hub, open **Guides** and pick one. **Start learning** opens the course an
 | Search Head Clustering | [`search-head-clustering/`](search-head-clustering/) |
 | Indexer Clustering | [`indexer-clustering/`](indexer-clustering/) |
 | Multisite Clustering | [`multisite-clustering/`](multisite-clustering/) |
+| TLS & Certificates | [`tls-certificates/`](tls-certificates/) |
 
 Take the indexer clustering guide before the multisite one.
 
@@ -49,7 +50,7 @@ Raise the `?v=` number on the `app/` links in `index.html`. Otherwise a browser 
 
 ## Courses that share one engine
 
-`edge-processor/assets/` holds the engine and styling used by all four guides. In each of the three clustering guides, `content/course.js` sets `window.COURSE` (storage key, name, learning paths, icons). To start a new guide, copy one of those folders.
+`edge-processor/assets/` holds the engine and styling used by all five guides. In each of the three clustering guides and the TLS guide, `content/course.js` sets `window.COURSE` (storage key, name, learning paths, icons). To start a new guide, copy one of those folders.
 
 ## Add a learning guide
 

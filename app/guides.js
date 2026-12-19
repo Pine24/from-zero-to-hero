@@ -13,5 +13,8 @@ window.SZH_GUIDES = [
     tags: ["No experience needed", "Enterprise", "Interactive"], key: "idxa", total: 19 },
   { id: "msc", title: "Multisite Clustering Academy", href: "multisite-clustering/index.html", subject: "msc",
     text: "Indexer clusters across data centres: site factors, search affinity, site failure, configuration and migration.",
-    tags: ["After indexer clustering", "Enterprise", "Interactive"], key: "msca", total: 17 }
+    tags: ["After indexer clustering", "Enterprise", "Interactive"], key: "msca", total: 17 },
+  { id: "tls", title: "TLS & Certificates Academy", href: "tls-certificates/index.html", subject: "tls",
+    text: "Certificates from zero: TLS and mTLS, file formats and conversions, a certificate inspector, securing every Splunk link, and the 9.4 and 10.x changes.",
+    tags: ["No experience needed", "Enterprise", "Interactive"], key: "tlsa", total: 22 }
 ];
