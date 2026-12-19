@@ -1,33 +1,62 @@
 module('map', {
   group: 'Secure each link', docs: ['intro', 'mtls'],
-  plain: 'A distributed Splunk deployment is a web of connections. For each one you need to know who opens it (the client), who listens (the server), the port, and which settings control its TLS. Click a link to see all four.',
-  words: '<b>8089</b>: the splunkd management port, used by almost every control connection. <b>9997</b>: the usual forwarding port. <b>8191</b>: KV store. <b>Replication port</b>: the port you choose for copying buckets between peers.',
-  learned: ['Most control traffic is splunkd on 8089', 'The client side needs the trust store; the server side needs serverCert', 'One sslVerifyServerCert switch covers all splunkd client connections']
+  plain: 'A distributed Splunk deployment is a web of connections. For each one you need to know who opens it (the client), who listens (the server), the port, and which settings control its TLS. Click a link to see all four, and switch on the attacker view to see what someone on the network could read.',
+  words: '<b>8089</b>: the splunkd management port, used by almost every control connection. <b>9997</b>: the usual forwarding port. <b>8191</b>: KV store. <b>Replication port</b>: the port you choose for copying buckets between peers. <b>Sniffing</b>: capturing network traffic to read it.',
+  learned: ['Most control traffic is splunkd on 8089', 'Forwarding, Splunk Web and replication are plain text until you change them', 'The client side needs the trust store; the server side needs serverCert']
 }, add => {
-const el = add('map', 'Topology map', `<h1>Every link in a distributed deployment</h1><p class="lead">Pick a link. Arrows point from the side that opens the connection.</p>
-<svg viewBox="0 0 700 380" role="img" aria-label="Splunk deployment with numbered connections" id="topo"></svg>
+const el = add('map', 'Topology map', `<h1>Every link in a distributed deployment</h1><p class="lead">Pick a link. Arrows point from the side that opens the connection. Then turn on the attacker view.</p>
+<div class="vz-bar"><button id="atk">🕵 Attacker view: off</button><button id="tz"></button><span id="atks"></span></div>
+<svg viewBox="0 0 700 380" role="img" aria-label="Splunk deployment with numbered connections" id="topo" class="vz"></svg><div id="tleg"></div>
 <div class="row" id="lk"></div><div class="card" id="ld" aria-live="polite"></div>`);
 const N = { br: [20, 30, 120, 'Browser'], sh: [260, 30, 160, 'Search heads'], dep: [520, 30, 140, 'Deployer'], ds: [20, 160, 140, 'Deployment server'], lm: [260, 160, 140, 'License manager'], mn: [520, 160, 140, 'Manager node'], uf: [20, 300, 120, 'Forwarders'], hf: [215, 300, 150, 'Heavy forwarder'], idx: [440, 300, 160, 'Indexer peers'] };
+/* sn: short text an attacker sees on the map; cap: a longer capture for the panel */
 const L = [
- { t: 'Forwarding', p: ['M140 326H215', 'M365 326H440'], c: 'Forwarder / HF', s: 'Indexer (or HF)', port: '9997', def: 'Plain text', srv: 'inputs.conf <code>[splunktcp-ssl:9997]</code> + <code>[SSL] serverCert</code>; mTLS: <code>requireClientCert = true</code>', cli: 'outputs.conf <code>clientCert</code>, <code>sslVerifyServerCert</code>, <code>sslVerifyServerName</code>; server.conf <code>sslRootCAPath</code>', m: 'Yes (10.0+)', go: 'forwarding' },
- { t: 'Splunk Web', p: ['M140 56H260'], c: 'Browser', s: 'Search head', port: '8000 (or 443)', def: 'Plain HTTP', srv: 'web.conf <code>enableSplunkWebSSL</code>, <code>serverCert</code>, <code>privKeyPath</code>', cli: 'The browser trusts the CA (public CA or your company root pushed to browsers)', m: 'Smart cards (CAC/PIV)', go: 'web' },
- { t: 'Distributed search', p: ['M380 82L500 300'], c: 'Search head', s: 'Indexer', port: '8089', def: 'TLS, not verified', srv: 'server.conf <code>[sslConfig] serverCert</code>', cli: 'server.conf <code>sslVerifyServerCert</code>, <code>sslVerifyServerName</code>, <code>sslRootCAPath</code>', m: 'Yes, REST API', go: 'mgmt' },
- { t: 'SHC replication + KV store', p: ['M300 30C300 -2 380 -2 380 30'], c: 'SHC member', s: 'SHC member', port: '8089, replication port, 8191', def: '8089 and 8191 TLS; replication port plain unless -ssl', srv: 'server.conf <code>[sslConfig]</code>, <code>[kvstore]</code>, <code>[replication_port-ssl://…]</code>', cli: 'Same certificate acts as client: needs clientAuth', m: 'Yes', go: 'clusters' },
- { t: 'Deployer push', p: ['M520 56H420'], c: 'Deployer', s: 'SHC members', port: '8089', def: 'TLS, not verified', srv: 'server.conf <code>[sslConfig]</code> on members', cli: 'server.conf on the deployer', m: 'Covered by 8089 settings', go: 'mgmt' },
- { t: 'Deployment server', p: ['M80 300V212', 'M260 300L150 212'], c: 'Deployment client (polls)', s: 'Deployment server', port: '8089', def: 'TLS, not verified', srv: 'server.conf <code>[sslConfig]</code> on the DS', cli: 'deploymentclient.conf / server.conf <code>sslVerifyServerCert</code>, <code>sslVerifyServerName</code>. CN/SAN lists do not work here', m: 'Covered by 8089 settings', go: 'mgmt' },
- { t: 'Cluster manager', p: ['M590 212V300', 'M420 70L520 172'], c: 'Peers and search heads (and manager → peers)', s: 'Manager node / peers', port: '8089', def: 'TLS, not verified', srv: 'server.conf <code>[sslConfig]</code>', cli: 'server.conf <code>[sslConfig]</code>', m: 'Yes (manager → peers)', go: 'mgmt' },
- { t: 'Bucket replication', p: ['M480 352C480 380 560 380 560 352'], c: 'Source peer', s: 'Target peer', port: 'Replication port (e.g. 9887)', def: 'Plain text', srv: 'server.conf <code>[replication_port-ssl://9887]</code>', cli: 'The sending peer uses its [sslConfig] settings', m: 'Yes', go: 'clusters' },
- { t: 'License manager', p: ['M330 82V160', 'M480 300L370 212'], c: 'Every licensed instance', s: 'License manager', port: '8089', def: 'TLS, not verified', srv: 'server.conf <code>[sslConfig]</code>', cli: 'server.conf <code>[sslConfig]</code>', m: 'Covered by 8089 settings', go: 'mgmt' }];
+ { t: 'Forwarding', p: ['M140 326H215', 'M365 326H440'], c: 'Forwarder / HF', s: 'Indexer (or HF)', port: '9997', def: 'Plain text', srv: 'inputs.conf <code>[splunktcp-ssl:9997]</code> + <code>[SSL] serverCert</code>; mTLS: <code>requireClientCert = true</code>', cli: 'outputs.conf <code>clientCert</code>, <code>sslVerifyServerCert</code>, <code>sslVerifyServerName</code>; server.conf <code>sslRootCAPath</code>', m: 'Yes (10.0+)', go: 'forwarding',
+   sn: 'Accepted password for root', cap: 'host=web01 sourcetype=linux_secure\nDec 19 09:14:02 web01 sshd[2211]: Accepted password for root from 10.2.3.4\nhost=pay02 sourcetype=app\nuser=jdoe action=transfer amount=25000 iban=…' },
+ { t: 'Splunk Web', p: ['M140 56H260'], c: 'Browser', s: 'Search head', port: '8000 (or 443)', def: 'Plain HTTP', srv: 'web.conf <code>enableSplunkWebSSL</code>, <code>serverCert</code>, <code>privKeyPath</code>', cli: 'The browser trusts the CA (public CA or your company root pushed to browsers)', m: 'Smart cards (CAC/PIV)', go: 'web',
+   sn: 'password=Welcome1', cap: 'POST /en-US/account/login HTTP/1.1\nHost: splunk.example.com\n\nusername=admin&password=Welcome1\n\nSet-Cookie: splunkd_8000=8f3c1e…' },
+ { t: 'Distributed search', p: ['M380 82L500 300'], c: 'Search head', s: 'Indexer', port: '8089', def: 'TLS, not verified', srv: 'server.conf <code>[sslConfig] serverCert</code>', cli: 'server.conf <code>sslVerifyServerCert</code>, <code>sslVerifyServerName</code>, <code>sslRootCAPath</code>', m: 'Yes, REST API', go: 'mgmt',
+   sn: 'search index=hr salary>100000', cap: 'POST /services/streams/search\nsearch index=hr sourcetype=payroll salary>100000\n→ results: name=…, salary=…' },
+ { t: 'SHC replication + KV store', p: ['M300 30C300 -2 380 -2 380 30'], c: 'SHC member', s: 'SHC member', port: '8089, replication port, 8191', def: '8089 and 8191 TLS; replication port plain unless -ssl', srv: 'server.conf <code>[sslConfig]</code>, <code>[kvstore]</code>, <code>[replication_port-ssl://…]</code>', cli: 'Same certificate acts as client: needs clientAuth', m: 'Yes', go: 'clusters',
+   sn: '{"user":"jdoe","risk":87}', cap: 'artifact replication: scheduler__admin__search__RMD5…\nkvstore: {"user":"jdoe","risk_score":87,"notable":"Brute force"}' },
+ { t: 'Deployer push', p: ['M520 56H420'], c: 'Deployer', s: 'SHC members', port: '8089', def: 'TLS, not verified', srv: 'server.conf <code>[sslConfig]</code> on members', cli: 'server.conf on the deployer', m: 'Covered by 8089 settings', go: 'mgmt',
+   sn: 'apps/…/passwords.conf', cap: 'bundle push: apps/TA-db-connect/local/identities.conf\napps/TA-aws/local/passwords.conf' },
+ { t: 'Deployment server', p: ['M80 300V212', 'M260 300L150 212'], c: 'Deployment client (polls)', s: 'Deployment server', port: '8089', def: 'TLS, not verified', srv: 'server.conf <code>[sslConfig]</code> on the DS', cli: 'deploymentclient.conf / server.conf <code>sslVerifyServerCert</code>, <code>sslVerifyServerName</code>. CN/SAN lists do not work here', m: 'Covered by 8089 settings', go: 'mgmt',
+   sn: 'download app TA-windows', cap: 'phonehome from uf-0412\n→ download app TA-windows (scripts that run on every forwarder)' },
+ { t: 'Cluster manager', p: ['M590 212V300', 'M420 70L520 172'], c: 'Peers and search heads (and manager → peers)', s: 'Manager node / peers', port: '8089', def: 'TLS, not verified', srv: 'server.conf <code>[sslConfig]</code>', cli: 'server.conf <code>[sslConfig]</code>', m: 'Yes (manager → peers)', go: 'mgmt',
+   sn: 'peer list, bucket ids', cap: 'heartbeat from idx-03\n→ bucket list, peer GUIDs, cluster bundle download' },
+ { t: 'Bucket replication', p: ['M480 352C480 380 560 380 560 352'], c: 'Source peer', s: 'Target peer', port: 'Replication port (e.g. 9887)', def: 'Plain text', srv: 'server.conf <code>[replication_port-ssl://9887]</code>', cli: 'The sending peer uses its [sslConfig] settings', m: 'Yes', go: 'clusters',
+   sn: 'rawdata: salary=98000', cap: 'replicating bucket db_1734600000_…\nrawdata journal: …employee_id=48213 salary=98000…' },
+ { t: 'License manager', p: ['M330 82V160', 'M480 300L370 212'], c: 'Every licensed instance', s: 'License manager', port: '8089', def: 'TLS, not verified', srv: 'server.conf <code>[sslConfig]</code>', cli: 'server.conf <code>[sslConfig]</code>', m: 'Covered by 8089 settings', go: 'mgmt',
+   sn: 'usage: 412 GB today', cap: 'license usage report: pool=auto_generated_pool_enterprise used=412GB' }];
+L.forEach(l => l.tls = !/^Plain/.test(l.def));
+const scramble = n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789+/'; let s = ''; for (let k = 0; k < n; k++) s += a[Math.floor(Math.random() * a.length)]; return s; };
+let sel = 0, spy = false;
 const svg = $('#topo', el);
-svg.innerHTML = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>' +
-  L.map((l, i) => l.p.map(d => `<path data-l="${i}" d="${d}" fill="none" stroke="var(--line)" stroke-width="3" marker-end="url(#ah)" style="color:var(--line)"/>`).join('')).join('') +
-  Object.values(N).map(([x, y, w, t]) => box(x, y, w, t)).join('');
-$('#lk', el).innerHTML = L.map((l, i) => `<button data-i="${i}">${i + 1}. ${l.t}</button>`).join('');
-const pick = i => { const l = L[i];
-  $$('path[data-l]', svg).forEach(p => { const on = +p.dataset.l === i; p.setAttribute('stroke', on ? 'var(--acc)' : 'var(--line)'); p.style.color = on ? 'var(--acc)' : 'var(--line)'; p.setAttribute('stroke-width', on ? 5 : 3); });
+function drawMap() {
+  const col = l => spy ? (l.tls ? VZ.C.ok : VZ.C.bad) : 'var(--line)';
+  svg.innerHTML = `<defs>${['line', 'acc', 'ok', 'bad'].map(k => `<marker id="ah-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${k === 'line' ? 'var(--line2, var(--mute))' : k === 'acc' ? 'var(--acc)' : VZ.C[k]}"/></marker>`).join('')}</defs>` +
+    L.map((l, i) => l.p.map((d, j) => { const on = i === sel, c = on ? 'var(--acc)' : col(l), m = on ? 'acc' : spy ? (l.tls ? 'ok' : 'bad') : 'line';
+      return `<path id="tp${i}_${j}" data-l="${i}" d="${d}" fill="none" stroke="${c}" stroke-width="${on ? 5 : 3}" marker-end="url(#ah-${m})" style="cursor:pointer"><title>${i + 1}. ${l.t}</title></path>`; }).join('')).join('') +
+    Object.values(N).map(([x, y, w, t]) => box(x, y, w, t)).join('') +
+    (spy ? L.map((l, i) => { const t = l.tls ? '🔒 ' + scramble(14) : l.sn, c = l.tls ? VZ.C.ok : VZ.C.bad;
+      return `<text style="fill:${c};font:700 11px var(--mono, monospace);paint-order:stroke;stroke:var(--card);stroke-width:4px"><textPath href="#tp${i}_0" startOffset="${calm ? 5 : 0}%">${esc(t)}${calm ? '' : `<animate attributeName="startOffset" from="-40%" to="100%" dur="${4 + (i % 3)}s" repeatCount="indefinite"/>`}</textPath></text>`; }).join('') : '');
+  const plain = L.filter(l => !l.tls).length;
+  $('#atks', el).innerHTML = spy ? (plain ? `<span class="bad">${plain} link(s) readable by an attacker</span>` : '<span class="ok">Every link encrypted</span>') : '';
+  $('#tleg', el).innerHTML = spy ? VZ.legend([[VZ.C.bad, 'Plain text: readable', 'ln'], [VZ.C.ok, 'TLS: scrambled', 'ln']]) : '';
+}
+function pick(i) { sel = i; const l = L[i]; drawMap();
   $$('#lk button', el).forEach((b, k) => b.classList.toggle('sel', k === i));
-  $('#ld', el).innerHTML = `<h3>${l.t}</h3>${table(['', ''], [['Client (opens it)', l.c], ['Server (listens)', l.s], ['Port', l.port], ['Out of the box', l.def], ['Server-side settings', l.srv], ['Client-side settings', l.cli], ['mTLS in 10.x', l.m]])}<p><a href="#${l.go}">Go to the page for this link →</a></p>`; };
-$('#lk', el).onclick = e => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); }; pick(0);
+  $('#ld', el).innerHTML = `<h3>${l.t}</h3>${table(['', ''], [['Client (opens it)', l.c], ['Server (listens)', l.s], ['Port', l.port], ['Out of the box', l.def], ['Server-side settings', l.srv], ['Client-side settings', l.cli], ['mTLS in 10.x', l.m]])}
+  <h3>What someone capturing this link sees</h3><div class="codebox"><pre>${esc(l.tls ? l.cap.split('\n').map(x => scramble(Math.max(12, x.length))).join('\n') : l.cap)}</pre></div>
+  <div class="row"><button id="tog" class="${l.tls ? '' : 'primary'}">${l.tls ? 'Simulate: turn TLS off on this link' : 'Simulate: turn TLS on for this link'}</button><span class="${l.tls ? 'ok' : 'bad'}">${l.tls ? 'Encrypted: the capture is noise.' : 'Plain text: every byte is readable.'}</span></div>
+  <p><a href="#${l.go}">Go to the page for this link →</a></p>`; }
+$('#lk', el).innerHTML = L.map((l, i) => `<button data-i="${i}">${i + 1}. ${l.t}</button>`).join('');
+$('#lk', el).onclick = e => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); };
+svg.addEventListener('click', e => { const p = e.target.closest('[data-l]'); if (p) pick(+p.dataset.l); });
+$('#ld', el).addEventListener('click', e => { if (e.target.id === 'tog') { L[sel].tls = !L[sel].tls; pick(sel); } });
+$('#atk', el).onclick = () => { spy = !spy; $('#atk', el).textContent = `🕵 Attacker view: ${spy ? 'on' : 'off'}`; $('#atk', el).classList.toggle('sel', spy); drawMap(); };
+VZ.pauser($('#tz', el), svg); pick(0);
 });
 
 module('forwarding', {

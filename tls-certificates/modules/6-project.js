@@ -154,41 +154,35 @@ module('mixed', {
   words: '<b>Identity</b>: the certificate a server presents. <b>Trust</b>: the CAs a server accepts (its sslRootCAPath). <b>Mixed state</b>: part of the deployment changed, part not.',
   learned: ['Members do not need the same certificate, they need to trust each other\'s CA', 'Bridge trust before changing any identity', 'Turn verification on only when every server has its new certificate']
 }, add => {
-const el = add('mixed', 'Mixed states: what breaks mid-rollout', `<h1>The mixed-state simulator</h1><p class="lead">Each server has a certificate (old CA or new CA) and a trust store (old, both, or new). Change them and see every link that would fail.</p>
-<div class="row" id="pre"></div>
+const el = add('mixed', 'Mixed states: what breaks mid-rollout', `<h1>The mixed-state simulator</h1><p class="lead">Each server presents a certificate (old CA or new CA) and holds a trust store (old, both, or new). Pick a scenario, then change things and watch the traffic: packets that get through, and packets that bounce back.</p>
+<div class="row" id="pre"></div><div id="pn" class="callout"></div>
+<div class="card"><div class="vz-bar"><b id="sum"></b><button id="pz"></button></div><svg id="map" role="img" aria-label="Deployment map showing which links work"></svg><div id="leg"></div><small>Click a server on the map to swap its certificate between the old and the new CA.</small></div>
 <div class="card"><div class="row"><label><input type="checkbox" id="vf"> Verification on (sslVerifyServerCert on all clients)</label><label><input type="checkbox" id="mt"> mTLS on (requireClientCert on all servers)</label></div>
 <div id="srv"></div></div>
-<div class="card"><b id="sum"></b><div id="lnk" aria-live="polite"></div></div>
+<details class="card"><summary><b>Every link in detail</b></summary><div id="lnk" aria-live="polite"></div></details>
 <h2>The rule behind it</h2><p>A link from client C to server S works when:</p><ul><li>C is not verifying, <b>or</b> C's trust store contains the CA that issued S's certificate; <b>and</b></li><li>S does not require client certificates, <b>or</b> S's trust store contains the CA that issued C's certificate.</li></ul><p>The <b>KV store</b> between search head cluster members is the exception: the members always check each other, so it fails as soon as a member presents a certificate the others do not trust, even with verification off.</p>`);
-const NODES = [['mn', 'Manager node'], ['ds', 'Deployment server'], ['idx1', 'Indexer 1'], ['idx2', 'Indexer 2'], ['sh1', 'SH member 1'], ['sh2', 'SH member 2'], ['uf', 'Forwarders']];
-const LINKS = [['idx1', 'mn', '8089 peer heartbeat'], ['idx2', 'mn', '8089 peer heartbeat'], ['mn', 'idx1', '8089 manager instructions'], ['mn', 'idx2', '8089 manager instructions'], ['sh1', 'mn', '8089 peer list'], ['sh2', 'mn', '8089 peer list'],
- ['sh1', 'idx1', '8089 search'], ['sh1', 'idx2', '8089 search'], ['sh2', 'idx1', '8089 search'], ['sh2', 'idx2', '8089 search'], ['idx1', 'idx2', 'bucket replication'], ['idx2', 'idx1', 'bucket replication'],
- ['sh1', 'sh2', '8089 SHC replication'], ['sh2', 'sh1', '8089 SHC replication'], ['sh1', 'sh2', '8191 KV store', 1], ['sh2', 'sh1', '8191 KV store', 1],
- ['uf', 'ds', '8089 deployment client poll'], ['uf', 'idx1', '9997 forwarding'], ['uf', 'idx2', '9997 forwarding'], ['sh1', 'idx1', '9997 internal logs'], ['mn', 'idx2', '9997 internal logs'], ['ds', 'idx1', '9997 internal logs']];
-const name = Object.fromEntries(NODES);
+const NODES = VZ.NODES;
 let st = {}; const base = (c, t) => NODES.forEach(([k]) => st[k] = { cert: c, trust: t });
 const PRE = [
- ['Before the project', () => { base('old', 'old'); return [false, false]; }, 'Everything on the old CA. All links work.'],
+ ['Before the project', () => { base('old', 'old'); return [false, false]; }, 'Everything on the old CA. All links work, but nobody checks anything: grey dashed lines.'],
  ['Swap one indexer first (verification on)', () => { base('old', 'old'); st.idx1 = { cert: 'new', trust: 'new' }; return [true, false]; }, 'The classic mistake: the indexer gets the customer\'s certificate and only the customer\'s CA. Nobody trusts it, and it trusts nobody.'],
  ['Swap one indexer, verification off', () => { base('old', 'old'); st.idx1 = { cert: 'new', trust: 'new' }; return [false, false]; }, 'Looks fine: nothing checks. This is why a half-done change can pass testing and fail the day verification is switched on.'],
- ['Swap one SHC member', () => { base('old', 'old'); st.sh1 = { cert: 'new', trust: 'new' }; return [false, false]; }, 'Even with verification off, the KV store between members breaks.'],
- ['Trust bridge, then swap one indexer', () => { base('old', 'both'); st.idx1.cert = 'new'; return [true, false]; }, 'The safe way: everyone trusts both CAs first, so changing identities one by one breaks nothing.'],
- ['All swapped, mTLS on, old CA removed', () => { base('new', 'new'); return [true, true]; }, 'The end state. Every server presents a customer certificate and accepts only the customer CA.'],
+ ['Swap one SHC member', () => { base('old', 'old'); st.sh1 = { cert: 'new', trust: 'new' }; return [false, false]; }, 'Even with verification off, the KV store between the members breaks: they always check each other.'],
+ ['Trust bridge, then swap one indexer', () => { base('old', 'both'); st.idx1.cert = 'new'; return [true, false]; }, 'The safe way: every outline is two-coloured (trusts both CAs), so changing identities one by one breaks nothing.'],
+ ['All swapped, mTLS on, old CA removed', () => { base('new', 'new'); return [true, true]; }, 'The end state. Every server presents a customer certificate and accepts only the customer CA. Every link green.'],
  ['Old CA removed too early', () => { base('new', 'new'); st.uf = { cert: 'old', trust: 'old' }; st.ds.trust = 'new'; return [true, true]; }, 'Forwarders were forgotten: still on old certificates and an old trust store. They lose the deployment server and the indexers.']];
-const trusts = (who, ca) => st[who].trust === 'both' || st[who].trust === ca;
 const draw = () => { const vf = $('#vf', el).checked, mt = $('#mt', el).checked;
   $('#srv', el).innerHTML = table(['Server', 'Certificate issued by', 'Trust store holds'], NODES.map(([k, t]) => [`<b>${t}</b>`,
     `<select data-n="${k}" data-f="cert" aria-label="${t} certificate">${['old', 'new'].map(v => `<option value="${v}"${st[k].cert === v ? ' selected' : ''}>${v} CA</option>`).join('')}</select>`,
     `<select data-n="${k}" data-f="trust" aria-label="${t} trust store">${['old', 'both', 'new'].map(v => `<option value="${v}"${st[k].trust === v ? ' selected' : ''}>${v === 'both' ? 'old + new CA' : v + ' CA'}</option>`).join('')}</select>`]));
-  let fail = 0; const rows = LINKS.map(([c, s, what, kv]) => { const why = [];
-    if ((vf || kv) && !trusts(c, st[s].cert)) why.push(`${name[c]} does not trust ${name[s]}'s ${st[s].cert} certificate`);
-    if ((mt || kv) && !trusts(s, st[c].cert)) why.push(`${name[s]} does not trust ${name[c]}'s ${st[c].cert} certificate`);
-    if (why.length) fail++; return [why.length ? '<span class="bad">✗</span>' : '<span class="ok">✓</span>', `${name[c]} → ${name[s]}`, what, why.join('; ') || (vf || mt || kv ? 'Trusted' : 'Not checked')]; });
-  $('#sum', el).innerHTML = fail ? `<span class="bad">${fail} of ${LINKS.length} links fail</span>` : `<span class="ok">All ${LINKS.length} links work</span>`;
-  $('#lnk', el).innerHTML = table(['', 'Link', 'Traffic', 'Why'], rows); };
-$('#pre', el).innerHTML = PRE.map((p, i) => `<button data-p="${i}">${p[0]}</button>`).join('') + '<div id="pn" class="callout" style="width:100%"></div>';
+  const res = VZ.mesh($('#map', el), { nodes: st, verify: vf, mtls: mt }), fail = res.filter(r => !r.ok).length;
+  $('#sum', el).innerHTML = fail ? `<span class="bad">${fail} of ${res.length} links fail</span>` : `<span class="ok">All ${res.length} links work</span>`;
+  $('#lnk', el).innerHTML = table(['', 'Link', 'Traffic', 'Why'], res.map(r => [r.ok ? '<span class="ok">✓</span>' : '<span class="bad">✗</span>', `${VZ.NAME[r.c]} → ${VZ.NAME[r.s]}`, r.what, r.why || (r.checked ? 'Trusted' : 'Not checked')])); };
+$('#leg', el).innerHTML = VZ.meshLegend(); VZ.pauser($('#pz', el), $('#map', el));
+$('#pre', el).innerHTML = PRE.map((p, i) => `<button data-p="${i}">${p[0]}</button>`).join('');
 const preset = i => { const [v, m] = PRE[i][1](); $('#vf', el).checked = v; $('#mt', el).checked = m; $('#pn', el).innerHTML = PRE[i][2]; $$('#pre button', el).forEach((b, k) => b.classList.toggle('sel', k === i)); draw(); };
 $('#pre', el).onclick = e => { const b = e.target.closest('[data-p]'); if (b) preset(+b.dataset.p); };
+$('#map', el).addEventListener('click', e => { const g = e.target.closest('[data-n]'); if (!g) return; const n = st[g.dataset.n]; n.cert = n.cert === 'old' ? 'new' : 'old'; draw(); });
 el.addEventListener('change', e => { const s = e.target.closest('select[data-n]'); if (s) st[s.dataset.n][s.dataset.f] = s.value; if (s || e.target.id === 'vf' || e.target.id === 'mt') draw(); });
 preset(1);
 });
@@ -199,7 +193,10 @@ module('runbook', {
   words: '<b>Phase</b>: a group of changes done and checked together. <b>Rollback</b>: how to return to the last working state. <b>Rolling restart</b>: restarting cluster members one at a time.',
   learned: ['Trust bridge, identities, encryption, enforcement, cleanup', 'One server at a time, check after each', 'Every phase has a rollback that is simply the previous files']
 }, add => {
-const el = add('runbook', 'The rollout runbook', `<h1>The rollout runbook</h1><p class="lead">Thirteen phases. Open one for its steps. Tick it when its check passes.</p>
+const el = add('runbook', 'The rollout runbook', `<h1>The rollout runbook</h1><p class="lead">Thirteen phases. First watch them play out on the map, then open each phase for its steps and tick it when its check passes.</p>
+<div class="card"><h3>Watch the rollout</h3><div class="row" id="tlm"><button data-m="safe" class="sel">Safe order (with the trust bridge)</button><button data-m="bad">Without the trust bridge (verification already on)</button></div>
+<div class="vz-bar"><button id="tlp" class="primary">▶ Play</button><input type="range" id="tlr" min="0" max="12" value="0" aria-label="Rollout phase"><b id="tlsum"></b><button id="tlz"></button></div>
+<div id="tlc" class="callout" aria-live="polite"></div><svg id="tlmap" role="img" aria-label="Deployment map at the selected phase"></svg><div id="tlleg"></div></div>
 <div class="card"><div class="bar"><i id="rbbar"></i></div><b id="rbtxt"></b></div><div id="rb"></div>
 <div class="callout"><b>Golden rule.</b> Before every restart, copy the files you are about to change (<code>cp server.conf server.conf.pre-tls</code>). Every rollback in this runbook is "put the previous files back and restart that server".</div>`);
 const P = [
@@ -216,6 +213,23 @@ const P = [
  ['10. mTLS (optional)', 'Every client has a certificate with clientAuth.', ['Receivers: <code>requireClientCert = true</code> in inputs.conf [SSL], then [sslConfig], replication stanzas, HEC.', 'One tier at a time.'], 'Clients connect; a client without a certificate is refused (test with s_client without -cert).', 'Set requireClientCert back to false.', 'Enforcing client identity is the last step because it is the one that locks out anything forgotten.'],
  ['11. Splunk Web', 'Web certificates received (can be done any time after phase 0).', ['Per search head: <code>enableSplunkWebSSL</code>, <code>serverCert</code>, <code>privKeyPath</code> in web.conf.', 'Update load balancer health checks and bookmarks to https.'], 'Browser shows the padlock with the full chain; no warnings.', 'Turn enableSplunkWebSSL off, restart.', 'Independent of splunkd: users only need to trust the CA, usually already in their browsers.'],
  ['12. Clean up and hand over', 'Everything above signed off.', ['Remove the old CA from ca-chain.pem on every server; restart in the same order as before.', 'Remove the plain 9997 input.', 'Set up expiry monitoring and name the renewal owner.', 'Give the customer the sign-off table.'], 'Baseline checks unchanged with the old CA gone.', 'Put the old CA back into ca-chain.pem.', 'Removing old trust is safe only when nothing presents an old certificate any more, so it comes last.']];
+/* "Watch the rollout": the state of a small deployment after each phase, drawn with the shared map. */
+const phaseState = (ph, safe) => { const n = {}; VZ.NODES.forEach(([k]) => n[k] = { cert: 'old', trust: safe && ph >= 1 ? 'both' : 'old' });
+  const swap = (ks, at) => { if (ph >= at) ks.forEach(k => { n[k].cert = 'new'; if (!safe) n[k].trust = 'new'; }); };
+  swap(['ds'], 2); swap(['mn'], 3); swap(['idx1', 'idx2'], 4); swap(['sh1', 'sh2'], 5); swap(['uf'], 7);
+  if (ph >= 12) VZ.NODES.forEach(([k]) => n[k].trust = 'new');
+  return { nodes: n, verify: safe ? ph >= 9 : true, mtls: ph >= 10 }; };
+let tlMode = 'safe', tlTimer = null;
+const tlDraw = () => { const ph = +$('#tlr', el).value, safe = tlMode === 'safe', res = VZ.mesh($('#tlmap', el), phaseState(ph, safe)), fail = res.filter(r => !r.ok).length;
+  $('#tlsum', el).innerHTML = fail ? `<span class="bad">${fail} links fail</span>` : '<span class="ok">All links work</span>';
+  $('#tlc', el).innerHTML = `<b>${P[ph][0]}</b><br>${safe ? P[ph][5] : fail ? 'Each server that changes trusts only the new CA, and everyone else still trusts only the old one. With verification on, every link that crosses the boundary is refused until the last server has moved.' : 'Everything has moved, so it works again: but every phase before this one was an outage.'}`; };
+const tlStop = () => { clearInterval(tlTimer); tlTimer = null; $('#tlp', el).textContent = '▶ Play'; };
+$('#tlp', el).onclick = () => { if (tlTimer) return tlStop(); if (+$('#tlr', el).value >= 12) $('#tlr', el).value = 0; tlDraw(); $('#tlp', el).textContent = '❚❚ Stop';
+  tlTimer = setInterval(() => { const r = $('#tlr', el); if (+r.value >= 12) return tlStop(); r.value = +r.value + 1; tlDraw(); }, 2600); };
+$('#tlr', el).oninput = () => { tlStop(); tlDraw(); };
+$('#tlm', el).onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; tlMode = b.dataset.m; $$('#tlm button', el).forEach(x => x.classList.toggle('sel', x === b)); tlDraw(); };
+$('#tlleg', el).innerHTML = VZ.meshLegend(); VZ.pauser($('#tlz', el), $('#tlmap', el));
+addEventListener('hashchange', tlStop); tlDraw();
 const saved = () => S.rb || (S.rb = {});
 const draw = () => { const done = P.filter((_, i) => saved()[i]).length; $('#rbbar', el).style.width = done / P.length * 100 + '%'; $('#rbtxt', el).textContent = `${done} of ${P.length} phases done`; };
 $('#rb', el).innerHTML = P.map(([t, pre, steps, chk, rb, why], i) => `<details class="card"><summary><label onclick="event.stopPropagation()"><input type="checkbox" data-i="${i}"${saved()[i] ? ' checked' : ''} aria-label="Phase done"></label> <b>${t}</b></summary>

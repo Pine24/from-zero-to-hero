@@ -50,7 +50,7 @@ const el = add('basics', 'Certificates 101', `<h1>Keys, certificates and the cha
 <h2>2. A certificate</h2><p>A certificate is the public key plus facts about its owner, signed by an issuer. Click a field to see why it matters.</p>
 <div class="card"><div class="row" id="fields"></div><div id="field" aria-live="polite"></div></div>
 <h2>3. The chain of trust</h2><p>Nobody can know every server, so we trust a few <b>root CAs</b>. A root signs an <b>intermediate CA</b>, the intermediate signs your server's <b>leaf certificate</b>. To trust the leaf, the other side must be able to walk the chain up to a root it already trusts.</p>
-<svg viewBox="0 0 600 150" role="img" aria-label="Root CA signs intermediate CA, which signs the leaf certificate">${box(20, 50, 150, 'Root CA', 'in the trust store')}${box(225, 50, 150, 'Intermediate CA', 'sent with the leaf')}${box(430, 50, 150, 'Leaf certificate', 'idx1.example.com')}${flow('M170 76H225', 'acc')}${flow('M375 76H430', 'acc', .8)}<text x="197" y="40" class="s">signs</text><text x="402" y="40" class="s">signs</text></svg>
+<div class="card"><b>Watch a chain being checked.</b> Pick a situation, then run the check.<div class="row" id="chm"></div><svg id="chain" class="vz" role="img" aria-label="Animated chain of trust check"></svg><div id="chr" aria-live="polite"></div><button id="chgo" class="primary">▶ Run the check</button></div>
 <div id="ord" class="card"></div>
 <h2>4. Who must trust whom</h2><p>The side that <b>checks</b> a certificate needs the CA chain in its trust store. The side that <b>presents</b> a certificate needs the leaf, its private key and usually the intermediates. In a Splunk deployment almost every server does both, so every server needs both.</p>`);
 const F = [['Subject (CN)', 'The owner\'s name, for example <code>CN = idx1.example.com</code>. Old software matched host names against the CN; modern TLS clients look at the SAN instead.'],
@@ -65,6 +65,34 @@ const F = [['Subject (CN)', 'The owner\'s name, for example <code>CN = idx1.exam
 $('#fields', el).innerHTML = F.map((x, i) => `<button data-i="${i}">${x[0]}</button>`).join('');
 const pick = i => { $('#field', el).innerHTML = `<p>${F[i][1]}</p>`; $$('#fields button', el).forEach((b, k) => b.classList.toggle('sel', k === i)); };
 $('#fields', el).onclick = e => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); }; pick(6);
+/* Chain-of-trust check, animated stage by stage. */
+const CM = { ok: ['Everything right', 'The chain verifies: leaf → intermediate → root, and the root is in the trust store.', ''],
+  miss: ['Missing intermediate', 'The server sent only its leaf and the intermediate is not in the trust store, so nothing links the leaf to a root.', 'unable to get local issuer certificate'],
+  exp: ['Expired intermediate', 'The intermediate CA is past its Not After date. One expired certificate anywhere in the chain fails the whole check.', 'certificate has expired'],
+  untr: ['Root not trusted', 'The chain is complete, but this root is not in the checking side\'s sslRootCAPath file.', 'self-signed certificate in certificate chain / unknown ca'] };
+const STOP = { ok: 7, miss: 2, exp: 3, untr: 6 };
+let cm = 'ok', ctimer = null;
+function chainSvg(stage, mode) {
+  const stop = STOP[mode], red = stage >= stop && mode !== 'ok', g = [];
+  const card = (x, kind, t, sub, k) => { const lit = stage >= k, bad = red && stop === (k === 1 ? 1 : k), gone = mode === 'miss' && kind === 'inter';
+    return `<g class="${lit && stage === k ? 'pop' : ''}" opacity="${gone ? .35 : 1}"><rect x="${x}" y="30" width="160" height="74" rx="10" fill="${VZ.KIND[kind][1]}" stroke="${bad ? VZ.C.bad : lit ? 'var(--ok)' : 'transparent'}" stroke-width="4" ${gone ? 'stroke-dasharray="6 6"' : ''}/>${VZ.certIcon(x + 10, 42, '#ffffff33')}<text x="${x + 92}" y="58" style="fill:#fff;font-weight:700">${t}</text><text x="${x + 92}" y="78" style="fill:#fff;font-size:11px;font-weight:500">${sub}</text>${lit && !gone ? `<text x="${x + 148}" y="25" style="fill:${bad ? VZ.C.bad : 'var(--ok)'};font-size:18px;font-weight:800">${bad ? '✗' : '✓'}</text>` : ''}</g>`; };
+  const arrow = (x1, x2, k) => { const done = stage >= k, bad = red && stop === k; return `<path d="M${x1} 67H${x2}" stroke="${bad ? VZ.C.bad : done ? 'var(--ok)' : VZ.C.idle}" stroke-width="${done ? 4 : 2}" stroke-dasharray="${done ? '' : '5 5'}"/><text class="s" x="${(x1 + x2) / 2}" y="122">${bad ? "✗ no link" : "signed by"}</text>`; };
+  g.push(arrow(190, 240, 2), arrow(400, 450, 4));
+  g.push(card(30, 'leaf', 'Leaf', 'idx1.example.com', 1), card(240, 'inter', 'Intermediate', mode === 'exp' ? 'expired 2025-11-30' : mode === 'miss' ? 'not available' : 'Issuing CA', 3), card(450, 'root', 'Root', 'Customer Root CA', 5));
+  const sOk = stage >= 6 && mode === 'ok', sBad = stage >= 6 && mode === 'untr';
+  g.push(`<path d="M530 104V150" stroke="${sBad ? VZ.C.bad : sOk ? 'var(--ok)' : VZ.C.idle}" stroke-width="${stage >= 6 ? 4 : 2}" stroke-dasharray="${stage >= 6 ? '' : '5 5'}"/>
+   <rect x="400" y="150" width="230" height="56" rx="10" fill="var(--card)" stroke="${sBad ? VZ.C.bad : sOk ? 'var(--ok)' : 'var(--line)'}" stroke-width="3"/>
+   <text x="515" y="172">Trust store</text><text class="s" x="515" y="190">${mode === 'untr' ? 'holds: Other Root CA only' : 'sslRootCAPath: Customer Root CA'}</text>
+   ${stage >= 6 && (sOk || sBad) ? `<text x="640" y="185" style="fill:${sBad ? VZ.C.bad : 'var(--ok)'};font-size:22px;font-weight:800">${sBad ? '✗' : '✓'}</text>` : ''}`);
+  g.push(`<text class="s" x="110" y="140">The checker starts at the leaf</text><text class="s" x="110" y="156">and climbs to a root it trusts.</text>`);
+  return g.join('');
+}
+const cdraw = s => { const svgc = $('#chain', el); svgc.setAttribute('viewBox', '0 0 680 220'); svgc.innerHTML = chainSvg(s, cm);
+  const done = s >= STOP[cm]; $('#chr', el).innerHTML = done ? (cm === 'ok' ? `<p class="ok"><b>Verified.</b> ${CM.ok[1]}</p>` : `<p class="bad"><b>Refused.</b> ${CM[cm][1]}</p><p>OpenSSL and Splunk logs say: <code>${CM[cm][2]}</code></p>`) : '<p>Checking…</p>'; };
+const crun = () => { clearInterval(ctimer); if (calm) return cdraw(STOP[cm]); let s = 0; cdraw(0); ctimer = setInterval(() => { s++; cdraw(s); if (s >= STOP[cm]) clearInterval(ctimer); }, 750); };
+$('#chm', el).innerHTML = Object.entries(CM).map(([k, v]) => `<button data-c="${k}" class="${k === cm ? 'sel' : ''}">${v[0]}</button>`).join('');
+$('#chm', el).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; cm = b.dataset.c; $$('#chm button', el).forEach(x => x.classList.toggle('sel', x === b)); crun(); };
+$('#chgo', el).onclick = crun; cdraw(STOP.ok);
 order($('#ord', el), ['Read the leaf certificate the server sent', 'Find the intermediate that signed it', 'Find the root that signed the intermediate', 'Check the root is in the local trust store', 'Check dates, names and key usage on every certificate']);
 });
 
@@ -74,10 +102,10 @@ module('handshake', {
   words: '<b>Client</b>: the side that opens the connection (a forwarder sending to an indexer). <b>Server</b>: the side that listens. <b>Cipher suite</b>: the set of algorithms used. <b>Session key</b>: the temporary key that encrypts the data.',
   learned: ['The server always sends its certificate', 'The client checks it only if told to verify', 'The certificate proves identity; the session key does the encryption']
 }, add => {
-const el = add('handshake', 'The TLS handshake', `<h1>The handshake, step by step</h1><p class="lead">Example: a universal forwarder opens a TLS connection to an indexer on port 9997. Switch between normal TLS and mutual TLS.</p>
-<div class="row"><button data-m="tls" class="sel">TLS (server proves who it is)</button><button data-m="mtls">mTLS (both sides prove it)</button></div>
-<div class="card" id="steps"></div>
-<div class="callout"><b>Verification is a choice.</b> Steps 3 and 5 only reject a bad certificate if the checking side is told to. In Splunk that is <code>sslVerifyServerCert = true</code> on the client and <code>requireClientCert = true</code> on the server. Without them the connection is encrypted but you do not know who is on the other end.</div>`);
+const el = add('handshake', 'The TLS handshake', `<h1>The handshake, step by step</h1><p class="lead">Example: a universal forwarder opens a TLS connection to an indexer on port 9997. Switch between normal TLS and mutual TLS, then step through and watch each message travel.</p>
+<div class="row" id="hsm"><button data-m="tls" class="sel">TLS (server proves who it is)</button><button data-m="mtls">mTLS (both sides prove it)</button></div>
+<div class="card"><svg id="hs" class="vz" role="img" aria-label="Handshake sequence diagram"></svg><div class="dots" id="hsd"></div><h3 id="hst"></h3><div id="hsx" aria-live="polite"></div><div class="foot"><button id="hsb">Back</button><button class="primary" id="hsn">Next step</button></div></div>
+<div class="callout"><b>Verification is a choice.</b> The "checks" steps only reject a bad certificate if the checking side is told to. In Splunk that is <code>sslVerifyServerCert = true</code> on the client and <code>requireClientCert = true</code> on the server. Without them the connection is encrypted but you do not know who is on the other end.</div>`);
 const T = [['1. Client hello', 'The forwarder says which TLS versions (for example 1.2 and 1.3) and cipher suites it supports.'],
  ['2. Server hello and certificate', 'The indexer picks a version and cipher, then sends its leaf certificate and the intermediates from its <code>serverCert</code> file.'],
  ['3. Client checks the server', 'If <code>sslVerifyServerCert = true</code>, the forwarder walks the chain to a root in its <code>sslRootCAPath</code>, checks the dates, and, with <code>sslVerifyServerName = true</code>, checks that the name it dialled is in the certificate.'],
@@ -87,8 +115,41 @@ const M = [T[0], ['2. Server hello, certificate and request', 'As before, plus t
  ['4. Client sends its certificate', 'The forwarder sends the certificate named in <code>clientCert</code> and proves it holds the private key by signing part of the handshake.'],
  ['5. Server checks the client', 'The indexer walks the forwarder\'s chain to a root in its own <code>sslRootCAPath</code>. It may also check the name against <code>sslCommonNameToCheck</code> or <code>sslAltNameToCheck</code>. The certificate must allow <b>clientAuth</b>.'],
  ['6. Key exchange', 'Shared session key, as in normal TLS.'], ['7. Encrypted data', 'Both sides now know who they are talking to.']];
-const run = m => { stepper($('#steps', el), m === 'tls' ? T : M); $$('[data-m]', el).forEach(b => b.classList.toggle('sel', b.dataset.m === m)); };
-el.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) run(b.dataset.m); }); run('tls');
+/* diagram rows: type, side ('c' client / 's' server), label, detail, icon */
+const DT = [['msg', 'c', 'ClientHello', 'TLS versions, cipher suites'], ['msg', 's', 'ServerHello + certificate', 'leaf + intermediates from serverCert', 'cert'],
+ ['self', 'c', 'Checks the server certificate', 'chain to a trusted root, dates, name'], ['both', '', 'Key exchange', 'both derive the same session key'], ['data', '', 'Encrypted events', 'nobody on the network can read them']];
+const DM = [DT[0], ['msg', 's', 'ServerHello + certificate + request', '"show me your certificate too"', 'cert'], DT[2], ['msg', 'c', 'Client certificate + signature', 'from clientCert; proves it holds the key', 'ccert'],
+ ['self', 's', 'Checks the client certificate', 'chain to a trusted root, clientAuth EKU'], DT[3], DT[4]];
+const CX = 120, SX = 520, ROW = 54;
+function draw(D, i) {
+  const H = 96 + D.length * ROW, y0 = 100;
+  let g = `<defs><marker id="hsa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${VZ.C.idle}"/></marker></defs>`;
+  g += box(CX - 85, 8, 170, 'Forwarder', 'TLS client') + box(SX - 85, 8, 170, 'Indexer :9997', 'TLS server');
+  g += `<path d="M${CX} 64V${H - 6}M${SX} 64V${H - 6}" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 5"/>`;
+  D.forEach(([type, side, label, sub, icon], k) => { if (k > i) return; const y = y0 + k * ROW, cur = k === i, op = cur ? 1 : .5, mid = (CX + SX) / 2;
+    const ic = icon === 'cert' ? VZ.certIcon(-13, -10, VZ.C.leaf) + VZ.certIcon(-6, -4, VZ.C.inter, .7) : icon === 'ccert' ? VZ.certIcon(-13, -10, VZ.C.new) : `<rect x="-12" y="-8" width="24" height="16" rx="3" fill="var(--card)" stroke="${VZ.C.idle}" stroke-width="1.5"/><path d="M-12 -8l12 9 12-9" fill="none" stroke="${VZ.C.idle}" stroke-width="1.5"/>`;
+    g += `<g opacity="${op}">`;
+    if (type === 'msg') { const x1 = side === 'c' ? CX : SX, x2 = side === 'c' ? SX : CX;
+      g += `<path d="M${x1} ${y}H${x2 + (x2 > x1 ? -4 : 4)}" stroke="${VZ.C.idle}" stroke-width="2" marker-end="url(#hsa)"/><text x="${mid}" y="${y - 10}">${label}</text><text class="s" x="${mid}" y="${y + 20}">${sub}</text>`;
+      g += cur && !calm ? `<g>${ic}<animateMotion dur="1.1s" fill="freeze" path="M${x1} ${y}H${x2}"/></g>` : `<g transform="translate(${x2 + (x2 > x1 ? -30 : 30)} ${y})">${ic}</g>`; }
+    if (type === 'self') { const x = side === 'c' ? CX : SX, dir = side === 'c' ? 1 : -1;
+      g += `<circle cx="${x}" cy="${y}" r="13" fill="var(--ok)" class="${cur ? 'pop' : ''}"/><path d="M${x - 6} ${y}l4 4 8-8" stroke="#fff" stroke-width="2.6" fill="none"/><text x="${x + dir * 22}" y="${y - 2}" style="text-anchor:${dir > 0 ? 'start' : 'end'}">${label}</text><text class="s" x="${x + dir * 22}" y="${y + 15}" style="text-anchor:${dir > 0 ? 'start' : 'end'}">${sub}</text>`; }
+    if (type === 'both') g += `<path d="M${CX + 4} ${y}H${SX - 4}" stroke="${VZ.C.root}" stroke-width="2.5" marker-start="url(#hsa)" marker-end="url(#hsa)"/>${VZ.keyIcon(CX + 10, y - 26, VZ.C.root)}${VZ.keyIcon(SX - 38, y - 26, VZ.C.root)}<text x="${mid}" y="${y - 10}">${label}</text><text class="s" x="${mid}" y="${y + 20}">${sub}</text>`;
+    if (type === 'data') { const d = `M${CX + 6} ${y}H${SX - 6}`;
+      g += `<path d="${d}" stroke="var(--ok)" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/>${VZ.lockIcon(mid - 12, y - 46, 'var(--ok)')}<text class="s" x="${mid}" y="${y + 22}">${label}: ${sub}</text>`;
+      g += calm ? '' : [0, 1, 2].map(n => `<g>${VZ.lockIcon(-8, -9, 'var(--ok)', false, .62)}<animateMotion dur="2.4s" begin="${-n * .8}s" repeatCount="indefinite" path="${d}"/></g>`).join(''); }
+    g += '</g>'; });
+  const s = $('#hs', el); s.setAttribute('viewBox', `0 0 640 ${H}`); s.innerHTML = g;
+}
+let mode = 'tls', i = 0;
+const run = () => { const D = mode === 'tls' ? DT : DM, X = mode === 'tls' ? T : M; draw(D, i);
+  $('#hsd', el).innerHTML = X.map((_, k) => `<button aria-label="Step ${k + 1}" class="${k === i ? 'sel' : k < i ? 'past' : ''}" data-k="${k}">${k + 1}</button>`).join('');
+  $('#hst', el).textContent = X[i][0]; $('#hsx', el).innerHTML = X[i][1]; $('#hsb', el).disabled = !i; $('#hsn', el).textContent = i + 1 < X.length ? 'Next step' : 'Start again'; };
+$('#hsd', el).onclick = e => { const b = e.target.closest('[data-k]'); if (b) { i = +b.dataset.k; run(); } };
+$('#hsb', el).onclick = () => { if (i) { i--; run(); } };
+$('#hsn', el).onclick = () => { const n = (mode === 'tls' ? T : M).length; i = i + 1 < n ? i + 1 : 0; run(); };
+$('#hsm', el).onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; i = 0; $$('#hsm button', el).forEach(x => x.classList.toggle('sel', x === b)); run(); };
+run();
 });
 
 module('mtls', {

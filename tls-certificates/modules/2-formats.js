@@ -16,6 +16,12 @@ const el = add('formats', 'Formats and what Splunk needs', `<h1>PEM, DER, PFX, P
  ['Certificate request', '.csr .req', 'Your public key and requested names, to send to a CA', 'Text', 'Not a certificate']])}
 <h2>Why Splunk wants PEM, in one file</h2><p>splunkd uses OpenSSL and points each listener at <b>one file path</b> (<code>serverCert</code>). That single file must give OpenSSL everything it needs to present an identity: the certificate, the private key that proves it, and the intermediates the other side needs to build the chain. PEM is the only format that can simply be stacked block after block in a text file.</p>
 <div class="card"><b>The order inside a Splunk server certificate file</b><div id="ord"></div></div>
+<svg class="vz" viewBox="0 0 640 200" role="img" aria-label="server.pem holds leaf, key, intermediate and root; ca-chain.pem holds intermediate and root">
+<rect x="20" y="22" width="270" height="170" rx="10" fill="none" stroke="var(--mute)" stroke-dasharray="6 5"/><text x="155" y="16">server.pem → serverCert</text>
+${VZ.pemBlock(40, 36, 230, 'leaf', 32)}${VZ.pemBlock(40, 74, 230, 'key', 32)}${VZ.pemBlock(40, 112, 230, 'inter', 32)}${VZ.pemBlock(40, 150, 230, 'root', 32)}
+<rect x="350" y="22" width="270" height="94" rx="10" fill="none" stroke="var(--mute)" stroke-dasharray="6 5"/><text x="485" y="16">ca-chain.pem → sslRootCAPath</text>
+${VZ.pemBlock(370, 36, 230, 'inter', 32)}${VZ.pemBlock(370, 74, 230, 'root', 32)}
+<text class="s" x="485" y="140">Only CA certificates, never a key.</text><text class="s" x="485" y="158">The same colours are used on every page.</text></svg>
 ${code(`-----BEGIN CERTIFICATE-----
 (leaf certificate for idx1.example.com)
 -----END CERTIFICATE-----
@@ -56,6 +62,7 @@ module('convert', {
   learned: ['Split a PFX into leaf, key and chain', 'Extract a chain from a P7B', 'Build server.pem in the right order, without Windows encoding surprises']
 }, add => {
 const el = add('convert', 'What you will receive and how to convert it', `<h1>Turn what you received into Splunk files</h1><p class="lead">Pick what landed in your inbox. You get the commands, in order, ending with <code>idx1-server.pem</code> (for <code>serverCert</code>) and <code>ca-chain.pem</code> (for <code>sslRootCAPath</code>).</p>
+<div class="card"><b>Watch a PFX become Splunk files.</b><svg id="pfx" class="vz" role="img" aria-label="A PFX bundle splits into leaf, key and chain, which are stacked into server.pem and ca-chain.pem"></svg><p id="pfxc" aria-live="polite"></p><div class="row" id="pfxs"><button id="pfxgo" class="primary">▶ Play</button><button data-s="0">The bundle</button><button data-s="1">1. Split</button><button data-s="2">2. Rebuild</button></div></div>
 <div class="card"><div class="row" id="src"></div><div id="rec" aria-live="polite"></div></div>
 <h2>Who usually sends what</h2>${table(['Source', 'Usually sends', 'Watch out for'], [
  ['Windows AD Certificate Services', '.pfx with key (if the key was made on Windows), or .cer (DER or Base64) if you sent a CSR', 'The certificate template decides the EKUs. Ask for one with both Server and Client Authentication.'],
@@ -102,4 +109,25 @@ openssl pkey -in idx1-key.enc.pem -out idx1-key.pem`, 'An unencrypted key must b
 $('#src', el).innerHTML = Object.entries(R).map(([k, v]) => `<button data-k="${k}">${v[0]}</button>`).join('');
 const pick = k => { $('#rec', el).innerHTML = code(R[k][1]) + `<p>${R[k][2]}</p><details><summary>On Windows (PowerShell) instead of cat</summary>${code(W + 'Get-Content idx1-cert.pem, idx1-key.pem, ca-chain.pem | Set-Content -Encoding ascii idx1-server.pem')}</details>`; $$('#src button', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); };
 $('#src', el).onclick = e => { const b = e.target.closest('[data-k]'); if (b) pick(b.dataset.k); }; pick('pfx');
+/* PFX explode and rebuild: pieces move with CSS transitions between three layouts. */
+const PX = [['leaf', 'leaf'], ['key', 'key'], ['inter', 'inter'], ['root', 'root'], ['inter2', 'inter'], ['root2', 'root']];
+const POSN = { 0: k => [45, 112 + (k % 4) * 4], 1: k => ({ leaf: [265, 34], key: [265, 94], inter: [265, 164], root: [265, 204], inter2: [265, 164], root2: [265, 204] })[k],
+  2: k => ({ leaf: [500, 46], key: [500, 82], inter: [500, 118], root: [500, 154], inter2: [500, 222], root2: [500, 258] })[k] };
+const CAP = ['A PFX is one locked bundle: certificate, private key and chain, protected by the import password.',
+  'Step 1, split: <code>openssl pkcs12 -clcerts -nokeys</code> takes the leaf, <code>-nocerts</code> the key, <code>-cacerts -nokeys</code> the chain.',
+  'Step 2, rebuild: stack them in Splunk\'s order into <code>server.pem</code> (leaf, key, intermediate, root) and copy the CA certificates into <code>ca-chain.pem</code>.'];
+const pf = $('#pfx', el);
+pf.setAttribute('viewBox', '0 0 690 310');
+pf.innerHTML = `<rect x="30" y="96" width="180" height="78" rx="12" fill="var(--soft, var(--line))" stroke="var(--mute)" stroke-width="2"/>${VZ.lockIcon(44, 112, 'var(--mute)')}<text x="130" y="128">idx1.pfx</text><text class="s" x="130" y="148">PKCS#12, password</text>
+ <text class="s" x="340" y="22">split with openssl pkcs12</text>
+ <rect x="488" y="26" width="174" height="166" rx="10" fill="none" stroke="var(--mute)" stroke-dasharray="6 5"/><text x="575" y="20">server.pem → serverCert</text>
+ <rect x="488" y="210" width="174" height="92" rx="10" fill="none" stroke="var(--mute)" stroke-dasharray="6 5"/><text x="575" y="204">ca-chain.pem → sslRootCAPath</text>` +
+  PX.map(([id, kind]) => `<g class="vz-anim" data-p="${id}" style="opacity:0">${VZ.pemBlock(0, 0, 150, kind, 30)}</g>`).join('');
+const pset = st => { $$('[data-p]', pf).forEach((g, k) => { const id = g.dataset.p, [x, y] = POSN[st](id), copy = /2$/.test(id);
+    g.style.transform = `translate(${x}px,${y}px)`; g.style.opacity = st === 0 ? 0 : copy && st < 2 ? 0 : 1; });
+  $('#pfxc', el).innerHTML = CAP[st]; $$('#pfxs [data-s]', el).forEach(b => b.classList.toggle('sel', +b.dataset.s === st)); };
+let ptimer = [];
+const pplay = () => { ptimer.forEach(clearTimeout); pset(0); if (calm) return pset(2); ptimer = [setTimeout(() => pset(1), 700), setTimeout(() => pset(2), 3400)]; };
+$('#pfxs', el).onclick = e => { const b = e.target.closest('[data-s]'); if (b) { ptimer.forEach(clearTimeout); pset(+b.dataset.s); } };
+$('#pfxgo', el).onclick = pplay; pset(0);
 });
