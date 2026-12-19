@@ -7,7 +7,7 @@ Read this first. It assumes you have never seen the project. [README.md](README.
 A Splunk learning site made of plain HTML, CSS and JavaScript. There is no build step, no framework and nothing to install apart from something that can serve files.
 
 - **Study hub** (`index.html`, `app/`): the landing page. It lists learning guides and offers practice games for every subject: flashcards with spaced repetition, quizzes, matching games, ordering puzzles and incident drills.
-- **Learning guides**: long interactive courses for beginners. So far `edge-processor/` (21 modules), `search-head-clustering/` (18), `indexer-clustering/` (19), `multisite-clustering/` (17) and `tls-certificates/` (22).
+- **Learning guides**: long interactive courses for beginners. So far `edge-processor/` (21 modules), `search-head-clustering/` (18), `indexer-clustering/` (19), `multisite-clustering/` (17) and `tls-certificates/` (29).
 
 Live site: https://pine24.github.io/from-zero-to-hero/ (GitHub Pages from `main`, root folder). A push can take about 10 minutes to appear.
 
@@ -39,7 +39,7 @@ Then open http://localhost:8000. On Windows, if cloning into a deeply nested fol
 
 **Change a colour.** Hub: the variables in `app/styles.css` and `app/theme.css`. Guides: the end of `edge-processor/assets/styles.css`. Light and dark are separate: rules for light mode are scoped to `[data-theme="light"]`. Check both after any change. Both guides and the hub share one light/dark setting.
 
-**Avoid stale files in browsers.** Asset links end in `?v=number`. When you change a file, raise its number in every `index.html` that loads it. At the time of writing: `app/` files are at 7 in `index.html`; the shared guide `styles.css` is at 3 in both guide pages; other guide assets are at 2. Skipping this once produced a blank page.
+**Avoid stale files in browsers.** Asset links end in `?v=number`. When you change a file, raise its number in every `index.html` that loads it. At the time of writing: `app/` files are at 8 in `index.html`; the shared guide `styles.css` is at 3 in both guide pages; other guide assets are at 2. Skipping this once produced a blank page.
 
 **Add a guide.** Copy `search-head-clustering/`, edit `content/course.js` (give it a new storage key), replace the modules and doc links, add an entry to `app/guides.js`, then add a practice module `modules/<id>.js` and list the id in `MANIFEST`. `modules/shc.js` is a short, complete example.
 
@@ -58,7 +58,7 @@ Some subjects are deliberately not in the public repository. Their file names ar
 - Review the technical content against your Splunk version. It was written from documentation in December 2026; the clustering guide uses Splunk Enterprise 10.4, and a few details (such as the deployer's app staging folder) were not taken from those pages.
 - The three clustering guides are lighter than the Edge Processor guide: fewer animations and cards. Their simulators are teaching models and deserve a hands-on review.
 - The indexer and multisite guides were written from Splunk Enterprise 10.4 documentation. The site replication factor decoder spreads spare copies evenly, which a real cluster may not.
-- The TLS guide was written from Splunk Enterprise 10.4 documentation plus the 9.4 KV store page and the 10.0 release notes. Unconfirmed details: whether `web.conf` `sslPassword` works for an encrypted Splunk Web key, and the exact defaults of some `inputs.conf` `[SSL]` settings. The certificate inspector parses `openssl x509 -text` output with regular expressions and may miss unusual layouts.
+- The TLS guide was written from Splunk Enterprise 10.4 documentation plus the 9.4 KV store page and the 10.0 release notes. Unconfirmed details: whether `web.conf` `sslPassword` works for an encrypted Splunk Web key, and the exact defaults of some `inputs.conf` `[SSL]` settings. The "Customer project" section (`modules/6-project.js`, loaded before `5-operate.js` so the quiz stays last) is a consultant field guide: questionnaire, request kit, distribution, a mixed-state simulator, a 13-phase runbook whose ticks are saved in `S.rb`, and sign-off. The certificate inspector parses `openssl x509 -text` output with regular expressions and may miss unusual layouts.
 - No licence file has been chosen.
 - Part of the hub styling follows another organisation's visual identity (see the comment in `app/styles.css`). Confirm that publishing it is allowed.
 - Possible next work: more guides, for example SmartStore, upgrades or data onboarding.

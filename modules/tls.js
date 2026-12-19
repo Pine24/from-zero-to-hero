@@ -9,8 +9,8 @@ window.SZH_MODULES["tls"] = {
   accent: "#B5862A",
   icon: "lock",
   blurb: "Certificates, TLS and mTLS between Splunk components, file formats, conversions, and the 9.4 and 10.x changes. New to it? Take the interactive course first, then come back here to make it stick.",
-  course: { href: "tls-certificates/index.html", key: "tlsa", total: 22, title: "Interactive course: TLS & Certificates Academy",
-    text: "A handshake walkthrough, a format identifier, conversion recipes, a certificate inspector, a deployment link map and links to the official documentation." },
+  course: { href: "tls-certificates/index.html", key: "tlsa", total: 29, title: "Interactive course: TLS & Certificates Academy",
+    text: "A handshake walkthrough, a format identifier, conversion recipes, a certificate inspector, a deployment link map, a customer request builder, a mixed-state simulator, a rollout runbook and links to the official documentation." },
 
   topics: [
     { id: "tls-basics", title: "Certificates, TLS and mTLS", tag: "Understand",
@@ -90,6 +90,27 @@ window.SZH_MODULES["tls"] = {
         { q: "Which message points to a wrong key password?", o: ["bad decrypt", "unknown ca", "no shared cipher"], a: 0, e: "Fix sslPassword." }
       ],
       pairs: [["bad decrypt", "Wrong key password"], ["wrong version number", "TLS meets plain text"], ["unknown ca", "Peer does not trust your CA"], ["certificate has expired", "Renew"]]
+    },
+    { id: "tls-project", title: "Customer project", tag: "Deliver",
+      summary: "What to ask for, the trust bridge, rollout order and sign-off.",
+      notes: [
+        { h: "Ask once, precisely", b: ["PEM files, full chain, one certificate per host.", "EKU: serverAuth **and** clientAuth. SAN: every name Splunk dials.", "CSRs generated on each host; never private keys by email."] },
+        { h: "Trust before identity", b: ["Members need to **trust each other's CA**, not share a certificate.", "Phase 1: every server trusts old + new CA.", "Then swap certificates one server at a time."] },
+        { h: "Order", b: ["Management servers → manager node → peers → SHC members (captain last) → HFs → forwarding on a new port → replication → verification → mTLS → remove old CA."] }
+      ],
+      cards: [
+        { q: "Why does one indexer with a new certificate break things when verification is on?", a: "Every client that checks it does not trust the new CA yet, and if its own trust store holds only the new CA it refuses everyone else." },
+        { q: "Which link breaks even with verification off when one SHC member changes CA?", a: "The KV store between members: they always check each other." },
+        { q: "Why add a second forwarding port such as 9998?", a: "So forwarders can move to TLS in batches while the plain port still works." },
+        { q: "Why keep [sslConfig] in system/local instead of the cluster bundle?", a: "A mistake then breaks one server, not every peer at once." },
+        { c: "Before swapping any certificate, build the trust [[bridge]]: old and new CA in every trust store." }
+      ],
+      quiz: [
+        { q: "What must SHC members have in common for TLS?", o: ["The same certificate", "Trust in each other's CA", "The same host name"], a: 1, e: "Each member has its own certificate." },
+        { q: "Which comes last in the rollout?", o: ["Removing the old CA", "The trust bridge", "Manager node certificate"], a: 0, e: "Only safe when nothing presents an old certificate." },
+        { q: "Which servers also need outputs.conf TLS changes? (Select all that apply)", o: ["Search heads", "Manager node", "Deployment server", "Browsers"], a: [0, 1, 2], e: "Every Splunk server forwards its _internal logs." }
+      ],
+      pairs: [["Trust bridge", "Old + new CA everywhere"], ["Captain last", "SHC member order"], ["Port 9998", "TLS forwarding beside 9997"], ["Request kit", "One config and CSR per host"], ["Sign-off", "Tested link by link"]]
     }
   ],
 
@@ -99,7 +120,9 @@ window.SZH_MODULES["tls"] = {
     { id: "tls-seq-rollout", title: "Roll out verification on 8089", topic: "tls-links", prompt: "Order the rollout.",
       items: ["Build a trust store with old and new CA", "Install new certificates server by server", "Check each server with s_client", "Turn on sslVerifyServerCert and sslVerifyServerName", "Remove the old CA from the trust store"] },
     { id: "tls-seq-mtls", title: "The mTLS handshake", topic: "tls-basics", prompt: "Order the handshake.",
-      items: ["Client hello", "Server sends its certificate and asks for the client's", "Client checks the server certificate", "Client sends its certificate", "Server checks the client certificate", "Encrypted data flows"] }
+      items: ["Client hello", "Server sends its certificate and asks for the client's", "Client checks the server certificate", "Client sends its certificate", "Server checks the client certificate", "Encrypted data flows"] },
+    { id: "tls-seq-runbook", title: "Customer certificate rollout", topic: "tls-project", prompt: "Order the phases.",
+      items: ["Baseline and backup", "Trust bridge on every server", "Management servers", "Manager node", "Indexer peers", "Search head members, captain last", "Forwarding on a TLS port", "Turn on verification", "Remove the old CA"] }
   ],
 
   drills: [
@@ -118,6 +141,14 @@ window.SZH_MODULES["tls"] = {
         { q: "The forwarders log unable to get local issuer certificate.", o: ["Add the new intermediate to their trust store", "Remove sslRootCAPath", "Disable forwarding"], a: 0, e: "They cannot build the new chain." },
         { q: "How do you stop this happening again?", o: ["Use an internal CA for Splunk-to-Splunk traffic and monitor expiry", "Never renew", "Turn off verification"], a: 0, e: "Public CAs change chains and EKUs on their own schedule." }
       ],
-      debrief: "Keep public certificates for browsers and HEC senders; use an internal CA between Splunk components." }
+      debrief: "Keep public certificates for browsers and HEC senders; use an internal CA between Splunk components." },
+    { id: "tls-inc-mid", topic: "tls-project", sev: "P1", title: "Half-way through the rollout, an indexer is isolated",
+      story: "You installed the customer certificate on idx1 and pointed its sslRootCAPath at the customer chain only. Verification is already on. Searches skip idx1 and it left the cluster.",
+      steps: [
+        { q: "What is the root cause?", o: ["Nobody trusts the new CA yet, and idx1 trusts only the new CA", "The license expired", "The certificate is PEM"], a: 0, e: "A mixed state without a trust bridge." },
+        { q: "Fastest safe recovery?", o: ["Restore idx1's previous server.conf and server.pem, restart it", "Turn off TLS everywhere", "Rebuild the cluster"], a: 0, e: "Every phase rolls back by restoring the previous files." },
+        { q: "What do you do before trying again?", o: ["Deploy old + new CA to every trust store first", "Ask for a wildcard certificate", "Disable the KV store"], a: 0, e: "Trust before identity." }
+      ],
+      debrief: "Bridge trust on every server before any server changes its certificate." }
   ]
 };

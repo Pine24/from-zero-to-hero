@@ -38,6 +38,8 @@ module('forwarding', {
 }, add => {
 const el = add('forwarding', 'Forwarders to indexers', `<h1>Encrypt and authenticate forwarding</h1><p class="lead">Choose a level and see both sides of the configuration.</p>
 <div class="row" id="lv"></div><div class="ba"><div><h3>Indexer (or receiving HF)</h3><div id="ix"></div></div><div class="arrow">←</div><div><h3>Forwarder</h3><div id="fw"></div></div></div><div id="lvn" class="callout"></div>
+<div class="callout"><b>Every Splunk server is a forwarder.</b> Search heads, the manager node, the deployment server, the deployer, the license manager and heavy forwarders all send their own <code>_internal</code> logs to the indexers through <code>outputs.conf</code>. When forwarding moves to TLS, change their outputs too, or their logs stop arriving and the Monitoring Console goes blind.</div>
+<div class="callout"><b>Indexer discovery.</b> Forwarders that use <code>indexerDiscovery</code> first ask the manager node on 8089 for the list of peers, then connect to the receiving port the peers advertise. Both connections need to work: the trust store for 8089, and TLS settings in the tcpout group. Test with one forwarder before moving a batch.</div>
 <h2>Roll it out without losing data</h2><div id="ord" class="card"></div>
 <h2>Check it worked</h2>${code(`# On the indexer: which forwarders connected over TLS?
 index=_internal sourcetype=splunkd component=TcpInputProc (SSL OR TLS OR certificate) host=<indexer>
@@ -112,7 +114,9 @@ cliVerifyServerName = true      # the CLI checks splunkd too
  ['Manager node', 'Peers, search heads (heartbeats, bundle download)', 'Peers (instructions)', 'mTLS supported for manager → peers in 10.x'],
  ['License manager', 'Every license peer', '-', 'If it is unreachable, peers keep indexing but warnings start'],
  ['Search head', 'Users\' REST calls', 'Indexers (search and knowledge bundle)', 'Its certificate must name it as the indexers know it'],
- ['Indexer', 'Search heads, manager node', 'Manager node, license manager', 'Also a forwarding server, see the previous page']])}
+ ['Indexer', 'Search heads, manager node', 'Manager node, license manager', 'Also a forwarding server, see the previous page'],
+ ['Monitoring Console', 'Users\' REST calls', 'Every instance it monitors (as distributed search peers)', 'Its peer names must be in every instance\'s SAN once host name validation is on'],
+ ['Forwarder using indexer discovery', '-', 'Manager node (peer list), then the peers', 'Needs the trust store even if it has no certificate of its own']])}
 <div class="callout"><b>Distributed search names.</b> With host name validation on, the search head connects to the exact names in its search peer list (or in the manager node's peer list). Those names must be in each indexer's SAN. Peers added by IP need the IP in the SAN.</div>`);
 stepper($('#steps', el), [
  ['1. Build the trust store with both CAs', `<p>Concatenate your new CA chain and Splunk's default <code>cacert.pem</code> into one file. During the change every server trusts both, so servers still on default certificates keep working.</p>${code('cat ca-chain.pem $SPLUNK_HOME/etc/auth/cacert.pem > ca-rollover.pem')}`],
